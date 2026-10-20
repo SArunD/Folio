@@ -6,6 +6,6 @@ public sealed class JwtOptions
 
     public string Issuer { get; set; } = "Folio";
     public string Audience { get; set; } = "Folio.Client";
-    public string Key { get; set; } = string.Empty;
+    public string SecretKey { get; set; } = string.Empty;
     public int ExpiryMinutes { get; set; } = 60;
 }

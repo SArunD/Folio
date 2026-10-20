@@ -1,6 +1,26 @@
 @Folio_HostAddress = http://localhost:5179
 
-GET {{Folio_HostAddress}}/weatherforecast/
+### 1. Authenticate
+# @name loginSession
+POST {{Folio_HostAddress}}/api/auth/authenticate
+Content-Type: application/json
 Accept: application/json
+
+{
+    "username": "saiarun",
+    "password": "Password123!"
+}
+
+###
+
+### 2. Refresh
+POST {{Folio_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+Accept: application/json
+
+{
+    "accessToken": "{{loginSession.response.body.accessToken}}",
+    "refreshToken": "{{loginSession.response.body.refreshToken}}"
+}
 
 ###

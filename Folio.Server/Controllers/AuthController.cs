@@ -1,6 +1,3 @@
-using Folio.Server.Models;
-using Folio.Server.Models.Auth;
-using Folio.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,19 +5,34 @@ namespace Folio.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public sealed class AuthController(ITokenService tokenService) : ControllerBase
+public sealed class AuthController(ITokenService tokenService, IUserService userService) : ControllerBase
 {
-    // TODO: replace with real credential validation against the user store.
-    [HttpPost("login")]
+    private readonly ITokenService _tokenService = tokenService;
+    private readonly IUserService _userService = userService;
+
+    [HttpPost("authenticate")]
     [AllowAnonymous]
-    public ActionResult<TokenResponse> Login(LoginRequest request)
+    public async Task<ActionResult<AuthResponse>> Authenticate([FromBody] AuthRequest request)
     {
-        var user = new User { Id = 1, Username = request.Username };
-        var token = tokenService.CreateToken(user);
-        return new TokenResponse(token);
+        var user = await _userService.AuthenticateAsync(request.Username, request.Password);
+        if (user == null) return Unauthorized("Invalid username or password.");
+
+        var response = await _tokenService.CreateTokenAsync(user);
+        return Ok(response);
     }
 
-    [HttpGet("me")]
-    [Authorize]
-    public ActionResult<string> Me() => User.Identity?.Name ?? "anonymous";
+    [HttpGet("refresh")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AuthResponse>> Refresh([FromBody] RefreshRequest request)
+    {
+        try
+        {
+            var response = await _tokenService.RefreshTokenAsync(request.AccessToken, request.RefreshToken);
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }
