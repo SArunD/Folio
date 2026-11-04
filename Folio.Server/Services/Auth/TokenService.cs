@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -16,10 +17,14 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.SecretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var newClaims = claims.Append(new Claim(
+            JwtRegisteredClaimNames.Iat,
+            EpochTime.GetIntDate(DateTime.UtcNow).ToString(),
+            ClaimValueTypes.Integer64));
         var token = new JwtSecurityToken(
             issuer: _jwt.Issuer,
             audience: _jwt.Audience,
-            claims: claims,
+            claims: newClaims,
             expires: expiresOn,
             signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -37,15 +42,28 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
 
     private async Task SaveRefreshTokenAsync(Guid userId, string token, DateTime expiresOn)
     {
-        _context.RefreshTokens.Add(
-            new RefreshToken 
-            {
-                UserId = userId,
-                TokenHash = HashRefreshToken(token),
-                CreatedAt = DateTime.UtcNow,
-                ExpiresOn = expiresOn
-            }
-        );
+        var tokenHash = HashRefreshToken(token);
+        var existingToken = await _context.RefreshTokens.FirstOrDefaultAsync(t => t.UserId == userId);
+        if (existingToken is null)
+        {
+            _context.RefreshTokens.Add(
+                new RefreshToken
+                {
+                    UserId = userId,
+                    TokenHash = tokenHash,
+                    CreatedAt = DateTime.UtcNow,
+                    ExpiresOn = expiresOn
+                }
+            );
+        }
+        else
+        {
+            existingToken.TokenHash = tokenHash;
+            existingToken.IsRevoked = false;
+            existingToken.CreatedAt = DateTime.UtcNow;
+            existingToken.ExpiresOn = expiresOn;
+        }
+
         await _context.SaveChangesAsync();
     }
 
