@@ -32,13 +32,16 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         return Convert.ToBase64String(randomNumber);
     }
 
+    private static string HashRefreshToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
     private async Task SaveRefreshTokenAsync(Guid userId, string token, DateTime expiresOn)
     {
         _context.RefreshTokens.Add(
             new RefreshToken 
             {
                 UserId = userId,
-                Token = token,
+                TokenHash = HashRefreshToken(token),
                 CreatedAt = DateTime.UtcNow,
                 ExpiresOn = expiresOn
             }
@@ -46,69 +49,40 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         await _context.SaveChangesAsync();
     }
 
-    private ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
-    {
-        var tokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateAudience = true,
-            ValidAudience = _jwt.Audience,
-            ValidateIssuer = true,
-            ValidIssuer = _jwt.Issuer,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.SecretKey)),
-            ValidateLifetime = false
-        };
-
-        try
-        {
-            var principal = new JwtSecurityTokenHandler().ValidateToken(token, tokenValidationParameters, out var securityToken);
-            if (securityToken is not JwtSecurityToken jwtSecurityToken || 
-                !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
-            {
-                return null;
-            }
-
-            return principal;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private static Claim[] CreateClaims(User user) =>
+    [
+        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
+    ];
 
     public async Task<AuthResponse> CreateTokenAsync(User user)
     {
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
-        Claim[] claims = 
-        [
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
-        ];
-        var accessToken = CreateAccessToken(claims, expiresOn);
+        var accessToken = CreateAccessToken(CreateClaims(user), expiresOn);
         var refreshToken = CreateRefreshToken();
 
         await SaveRefreshTokenAsync(user.Id, refreshToken, DateTime.UtcNow.AddDays(3));
         return new AuthResponse(accessToken, refreshToken, expiresOn);
     }
 
-    public async Task<AuthResponse> RefreshTokenAsync(string accessToken, string refreshToken)
+    public async Task<RefreshResponse> RefreshTokenAsync(string refreshToken)
     {
-        var principal = GetPrincipalFromExpiredToken(accessToken);
-        var userIdString = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-        if (userIdString == null || !Guid.TryParse(userIdString, out Guid userId))
-        {
-            throw new SecurityTokenException("Invalid token configuration.");
-        }
-
+        var hashedToken = HashRefreshToken(refreshToken);
         var existingToken = _context.RefreshTokens
-        .FirstOrDefault(t => t.Token == refreshToken && t.UserId == userId && !t.IsRevoked && t.ExpiresOn > DateTime.UtcNow);
+            .FirstOrDefault(t => t.TokenHash == hashedToken && !t.IsRevoked && t.ExpiresOn > DateTime.UtcNow);
         if (existingToken is null)
         {
             throw new SecurityTokenException("Refresh token is invalid, expired, or revoked.");
         }
 
+        var user = await _context.Users.FindAsync(existingToken.UserId);
+        if (user is null)
+        {
+            throw new SecurityTokenException("User not found.");
+        }
+
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
-        var newAccessToken = CreateAccessToken(principal!.Claims, expiresOn);
-        return new AuthResponse(newAccessToken, existingToken.Token, expiresOn);
+        var newAccessToken = CreateAccessToken(CreateClaims(user), expiresOn);
+        return new RefreshResponse(newAccessToken, expiresOn);
     }
 }

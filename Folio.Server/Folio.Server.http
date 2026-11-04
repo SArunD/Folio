@@ -19,7 +19,6 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "accessToken": "{{loginSession.response.body.accessToken}}",
     "refreshToken": "{{loginSession.response.body.refreshToken}}"
 }
 

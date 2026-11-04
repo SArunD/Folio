@@ -21,13 +21,13 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
         return Ok(response);
     }
 
-    [HttpGet("refresh")]
+    [HttpPost("refresh")]
     [AllowAnonymous]
-    public async Task<ActionResult<AuthResponse>> Refresh([FromBody] RefreshRequest request)
+    public async Task<ActionResult<RefreshResponse>> Refresh([FromBody] RefreshRequest request)
     {
         try
         {
-            var response = await _tokenService.RefreshTokenAsync(request.AccessToken, request.RefreshToken);
+            var response = await _tokenService.RefreshTokenAsync(request.RefreshToken);
             return Ok(response);
         }
         catch (Exception ex)
