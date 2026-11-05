@@ -5,20 +5,19 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configuration & Options
+// 1. JWT Config
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 builder.Services.Configure<JwtOptions>(jwtSection);
-var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+var jwt = jwtSection.Get<JwtOptions>()
+    ?? throw new InvalidOperationException("JwtOptions configuration is missing or invalid.");
 
-// 2. Application Services
-builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddScoped<IUserService, UserService>();
+// 2. App Services
+builder.Services.AddApplicationServices();
 
 // 3. Database Context
-builder.Services.AddDbContext<AppDbContext>(options => 
-    options
-        .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
-        .UseSnakeCaseNamingConvention());    
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    .UseSnakeCaseNamingConvention());
 
 // 4. Authentication & Authorization
 builder.Services
@@ -37,33 +36,22 @@ builder.Services
             ClockSkew = TimeSpan.Zero // Tokens expire precisely on time
         };
     });
-
 builder.Services.AddAuthorization();
 
 // 5. Controllers
 builder.Services.AddControllers();
 
-// 6. OpenAPI Documentation (.NET 9 Built-in)
+// 6. OpenAPI Docs
 builder.Services.AddOpenApi(); 
-// Note: If you kept your custom BearerSecuritySchemeTransformer, use:
-// builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
+// 7. App Config
 var app = builder.Build();
-
-// 7. HTTP Request Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // Serves raw OpenAPI JSON at /openapi/v1.json
-    
-    // Optional: If you want Scalar UI for your OpenAPI docs in .NET 9, you can map it here:
-    // app.MapScalarApiReference(); 
 }
-
 app.UseHttpsRedirection();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
