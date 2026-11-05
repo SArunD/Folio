@@ -19,7 +19,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var newClaims = claims.Append(new Claim(
             JwtRegisteredClaimNames.Iat,
-            EpochTime.GetIntDate(DateTime.UtcNow).ToString(),
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
             ClaimValueTypes.Integer64));
         var token = new JwtSecurityToken(
             issuer: _jwt.Issuer,
@@ -30,12 +30,14 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    private string CreateRefreshToken()
-    {
-        var randomNumber = new byte[32];
-        RandomNumberGenerator.Create().GetBytes(randomNumber);
-        return Convert.ToBase64String(randomNumber);
-    }
+    private static string CreateRefreshToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    private static Claim[] CreateClaims(User user) =>
+    [
+        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
+    ];
 
     private static string HashRefreshToken(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -67,12 +69,6 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         await _context.SaveChangesAsync();
     }
 
-    private static Claim[] CreateClaims(User user) =>
-    [
-        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
-    ];
-
     public async Task<AuthResponse> CreateTokenAsync(User user)
     {
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
@@ -86,9 +82,9 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
     public async Task<RefreshResponse> RefreshTokenAsync(string refreshToken)
     {
         var hashedToken = HashRefreshToken(refreshToken);
-        var existingToken = _context.RefreshTokens
-            .FirstOrDefault(t => t.TokenHash == hashedToken && !t.IsRevoked && t.ExpiresOn > DateTime.UtcNow);
-        if (existingToken is null)
+        var existingToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(t => t.TokenHash == hashedToken);
+        if (existingToken is null || existingToken.ExpiresOn <= DateTime.UtcNow)
         {
             throw new SecurityTokenException("Refresh token is invalid, expired, or revoked.");
         }
@@ -99,8 +95,11 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
             throw new SecurityTokenException("User not found.");
         }
 
+        var newRefreshToken = CreateRefreshToken();
+        await SaveRefreshTokenAsync(user.Id, newRefreshToken, DateTime.UtcNow.AddDays(3));
+
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
         var newAccessToken = CreateAccessToken(CreateClaims(user), expiresOn);
-        return new RefreshResponse(newAccessToken, expiresOn);
+        return new RefreshResponse(newAccessToken, newRefreshToken, expiresOn);
     }
 }
