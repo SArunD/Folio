@@ -25,6 +25,7 @@ Accept: application/json
 ###
 
 ### 3. Create Book
+# @name createBook
 POST {{Folio_HostAddress}}/api/books
 Content-Type: application/json
 Accept: application/json
@@ -37,5 +38,46 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
     "thumbnail": "https://books.google.com/books/content?id=5wBQEp6ruIAC&printsec=frontcover&img=1&zoom=1",
     "googleVolumeId": "5wBQEp6ruIAC"
 }
+
+###
+
+### 4. Update Book
+PATCH {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "title": "The Pragmatic Programmer (20th Anniversary Edition)",
+    "pageCount": 352
+}
+
+###
+
+### 5. Delete Book
+DELETE {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 6. Get All Books
+GET {{Folio_HostAddress}}/api/books
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 7. Get Book By Id
+GET {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 8. Get Filtered Books
+GET {{Folio_HostAddress}}/api/books/filter?query=pragmatic&author=hunt&minPageCount=100&maxPageCount=500
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
