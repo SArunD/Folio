@@ -23,3 +23,19 @@ Accept: application/json
 }
 
 ###
+
+### 3. Create Book
+POST {{Folio_HostAddress}}/api/books
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt, David Thomas",
+    "pageCount": 352,
+    "thumbnail": "https://books.google.com/books/content?id=5wBQEp6ruIAC&printsec=frontcover&img=1&zoom=1",
+    "googleVolumeId": "5wBQEp6ruIAC"
+}
+
+###
