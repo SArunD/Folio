@@ -26,6 +26,7 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
         => Ok(await _bookService.GetFilteredAsync(filters));
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookResponse>> Create([FromBody] CreateBookRequest request)
     {
         var book = await _bookService.CreateAsync(request);
@@ -33,6 +34,7 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     }
 
     [HttpPatch("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookResponse>> Update(Guid id, [FromBody] UpdateBookRequest request)
     {
         var book = await _bookService.UpdateAsync(id, request);
@@ -40,6 +42,7 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> Delete(Guid id)
     {
         var deleted = await _bookService.DeleteAsync(id);

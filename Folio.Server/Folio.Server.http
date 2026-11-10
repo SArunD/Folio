@@ -1,5 +1,7 @@
 @Folio_HostAddress = http://localhost:5179
 
+### ===== Auth =====
+
 ### 1. Authenticate
 # @name loginSession
 POST {{Folio_HostAddress}}/api/auth/authenticate
@@ -24,7 +26,77 @@ Accept: application/json
 
 ###
 
-### 3. Create Book
+### ===== Users =====
+
+### 3. Register User
+# @name registerUser
+POST {{Folio_HostAddress}}/api/users
+Content-Type: application/json
+Accept: application/json
+
+{
+    "username": "saiarun",
+    "email": "dav.saiarun@example.com",
+    "password": "Password123!"
+}
+
+###
+
+### 4. Get Me
+GET {{Folio_HostAddress}}/api/users/me
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 5. Get All Users (Admin)
+GET {{Folio_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 6. Get User By Id (Admin)
+GET {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 7. Update User (self or Admin)
+PATCH {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "email": "changed@example.com"
+}
+
+###
+
+### 8. Set User Role (Admin)
+PATCH {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}/role
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "role": "Admin"
+}
+
+###
+
+### 9. Delete User (Admin)
+DELETE {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### ===== Books =====
+
+### 10. Create Book (Admin)
 # @name createBook
 POST {{Folio_HostAddress}}/api/books
 Content-Type: application/json
@@ -41,29 +113,29 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 4. Get All Books
+### 11. Get All Books
 GET {{Folio_HostAddress}}/api/books
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 5. Get Book By Id
+### 12. Get Book By Id
 GET {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 6. Get Filtered Books
+### 13. Get Filtered Books
 # Any query key matching a Book column (case-insensitive) is applied as equality.
-GET {{Folio_HostAddress}}/api/books/filter?pageCount=23
+GET {{Folio_HostAddress}}/api/books/filter?pageCount=352
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 7. Update Book
+### 14. Update Book (Admin)
 PATCH {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
 Content-Type: application/json
 Accept: application/json
@@ -76,7 +148,9 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 8. Create UserBook
+### ===== UserBooks =====
+
+### 15. Create UserBook
 # @name createUserBook
 POST {{Folio_HostAddress}}/api/userbooks
 Content-Type: application/json
@@ -91,21 +165,21 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 9. Get All UserBooks
+### 16. Get All UserBooks
 GET {{Folio_HostAddress}}/api/userbooks
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 10. Get UserBook By Id
+### 17. Get UserBook By Id
 GET {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 11. Update UserBook
+### 18. Update UserBook
 PATCH {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
 Content-Type: application/json
 Accept: application/json
@@ -119,22 +193,24 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 12. Get Filtered UserBooks
-# Status is set to "Reading" by request 11, so this returns it.
+### 19. Get Filtered UserBooks
+# Status is "Reading" after request 18.
 GET {{Folio_HostAddress}}/api/userbooks/filter?status=Reading
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 13. Delete UserBook
+### 20. Delete UserBook
 DELETE {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 14. Delete Book
+### ===== Cleanup =====
+
+### 21. Delete Book (Admin)
 DELETE {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}

@@ -13,6 +13,19 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
     private readonly JwtOptions _jwt = options.Value;
     private readonly AppDbContext _context = dbContext;
 
+    private static Claim[] CreateClaims(User user) =>
+    [
+        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
+        new Claim(ClaimTypes.Role, user.Role.ToString())
+    ];
+
+    private static string CreateRefreshToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    private static string HashRefreshToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
     private string CreateAccessToken(IEnumerable<Claim> claims, DateTime expiresOn)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.SecretKey));
@@ -29,18 +42,6 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
             signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
-
-    private static string CreateRefreshToken() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-
-    private static Claim[] CreateClaims(User user) =>
-    [
-        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-        new Claim(JwtRegisteredClaimNames.UniqueName, user.Username)
-    ];
-
-    private static string HashRefreshToken(string token) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private async Task SaveRefreshTokenAsync(Guid userId, string token, DateTime expiresOn)
     {

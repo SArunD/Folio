@@ -11,6 +11,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+            user.HasIndex(u => u.Username).IsUnique();
+            user.HasIndex(u => u.Email).IsUnique();
+            user.ToTable(t => t.HasCheckConstraint("ck_users_role", "role IN ('User', 'Admin')"));
+        });
+
         modelBuilder.Entity<RefreshToken>()
             .HasIndex(t => t.UserId)
             .IsUnique();
