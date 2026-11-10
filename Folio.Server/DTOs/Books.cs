@@ -1,12 +1,5 @@
 namespace Folio.Server.DTOs;
 
-
-public sealed record BookFilterRequest(
-    string? Query = null,
-    string? Author = null,
-    int? MinPageCount = null,
-    int? MaxPageCount = null);
-
 public sealed record CreateBookRequest(
     string Title,
     string? Author,

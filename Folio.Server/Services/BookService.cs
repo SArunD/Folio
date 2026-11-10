@@ -33,31 +33,14 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http) : IBook
         return books.Select(Map).ToList();
     }
 
-    public async Task<IReadOnlyList<BookResponse>> GetFilteredAsync(BookFilterRequest filter)
+    public async Task<IReadOnlyList<BookResponse>> GetFilteredAsync(IReadOnlyDictionary<string, string> filter)
     {
-        var books = _context.Books.AsNoTracking();
+        var results = await _context.Books
+            .AsNoTracking()
+            .ApplyFilter(filter)
+            .OrderBy(b => b.Title)
+            .ToListAsync();
 
-        if (!string.IsNullOrWhiteSpace(filter.Query))
-        {
-            var term = filter.Query.Trim();
-            books = books.Where(b =>
-                EF.Functions.ILike(b.Title, $"%{term}%") ||
-                (b.Author != null && EF.Functions.ILike(b.Author, $"%{term}%")));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.Author))
-        {
-            var author = filter.Author.Trim();
-            books = books.Where(b => b.Author != null && EF.Functions.ILike(b.Author, $"%{author}%"));
-        }
-
-        if (filter.MinPageCount is not null)
-            books = books.Where(b => b.PageCount >= filter.MinPageCount.Value);
-
-        if (filter.MaxPageCount is not null)
-            books = books.Where(b => b.PageCount <= filter.MaxPageCount.Value);
-
-        var results = await books.OrderBy(b => b.Title).ToListAsync();
         return results.Select(Map).ToList();
     }
 
@@ -84,11 +67,11 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http) : IBook
         var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
         if (book is null) return null;
 
-        if (request.Title is not null) book.Title = request.Title;
-        if (request.Author is not null) book.Author = request.Author;
-        if (request.PageCount is not null) book.PageCount = request.PageCount.Value;
-        if (request.Thumbnail is not null) book.Thumbnail = request.Thumbnail;
-        if (request.GoogleVolumeId is not null) book.GoogleVolumeId = request.GoogleVolumeId;
+        book.Title = request.Title ?? book.Title;
+        book.Author = request.Author ?? book.Author;
+        book.PageCount = request.PageCount ?? book.PageCount;
+        book.Thumbnail = request.Thumbnail ?? book.Thumbnail;
+        book.GoogleVolumeId = request.GoogleVolumeId ?? book.GoogleVolumeId;
 
         await _context.SaveChangesAsync();
         return Map(book);

@@ -33,7 +33,7 @@ builder.Services
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SecretKey)),
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero // Tokens expire precisely on time
+            ClockSkew = TimeSpan.Zero
         };
     });
 builder.Services.AddAuthorization();

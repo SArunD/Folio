@@ -8,7 +8,7 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddHttpClient<IBookService, BookService>(client =>
             client.BaseAddress = new Uri("https://www.googleapis.com/books/v1/"));
-        // services.AddScoped<IUserBookService, UserBookService>();
+        services.AddScoped<IUserBookService, UserBookService>();
         return services;
     }
 }

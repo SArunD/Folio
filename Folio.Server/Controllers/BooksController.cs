@@ -22,8 +22,8 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
         => Ok(await _bookService.GetAllAsync());
 
     [HttpGet("filter")]
-    public async Task<ActionResult<IReadOnlyList<BookResponse>>> GetFiltered([FromQuery] BookFilterRequest filter)
-        => Ok(await _bookService.GetFilteredAsync(filter));
+    public async Task<ActionResult<IReadOnlyList<BookResponse>>> GetFiltered([FromQuery] Dictionary<string, string> filters)
+        => Ok(await _bookService.GetFilteredAsync(filters));
 
     [HttpPost]
     public async Task<ActionResult<BookResponse>> Create([FromBody] CreateBookRequest request)

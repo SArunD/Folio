@@ -41,7 +41,29 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 4. Update Book
+### 4. Get All Books
+GET {{Folio_HostAddress}}/api/books
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 5. Get Book By Id
+GET {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 6. Get Filtered Books
+# Any query key matching a Book column (case-insensitive) is applied as equality.
+GET {{Folio_HostAddress}}/api/books/filter?pageCount=23
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 7. Update Book
 PATCH {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
 Content-Type: application/json
 Accept: application/json
@@ -54,29 +76,66 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
 
 ###
 
-### 5. Delete Book
+### 8. Create UserBook
+# @name createUserBook
+POST {{Folio_HostAddress}}/api/userbooks
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "bookId": "{{createBook.response.body.id}}",
+    "status": "WantToRead",
+    "currentPage": 0
+}
+
+###
+
+### 9. Get All UserBooks
+GET {{Folio_HostAddress}}/api/userbooks
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 10. Get UserBook By Id
+GET {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 11. Update UserBook
+PATCH {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+{
+    "status": "Reading",
+    "currentPage": 50,
+    "rating": 4
+}
+
+###
+
+### 12. Get Filtered UserBooks
+# Status is set to "Reading" by request 11, so this returns it.
+GET {{Folio_HostAddress}}/api/userbooks/filter?status=Reading
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 13. Delete UserBook
+DELETE {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginSession.response.body.accessToken}}
+
+###
+
+### 14. Delete Book
 DELETE {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 6. Get All Books
-GET {{Folio_HostAddress}}/api/books
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 7. Get Book By Id
-GET {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 8. Get Filtered Books
-GET {{Folio_HostAddress}}/api/books/filter?query=pragmatic&author=hunt&minPageCount=100&maxPageCount=500
 Accept: application/json
 Authorization: Bearer {{loginSession.response.body.accessToken}}
 

@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace Folio.Server.Models;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum Status
 {
     WantToRead,
