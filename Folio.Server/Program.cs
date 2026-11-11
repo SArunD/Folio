@@ -2,11 +2,18 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Logging
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console());
 
 // 1. JWT Config
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
@@ -79,6 +86,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi(); // Serves raw OpenAPI JSON at /openapi/v1.json
 }
 app.UseForwardedHeaders();
+app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseRateLimiter();
