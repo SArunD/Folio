@@ -97,7 +97,21 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         }
 
         var newRefreshToken = CreateRefreshToken();
-        await SaveRefreshTokenAsync(user.Id, newRefreshToken, DateTime.UtcNow.AddDays(3));
+        var refreshExpiresOn = DateTime.UtcNow.AddDays(3);
+
+        // Atomic rotation: only succeeds while the token is still current and unrevoked, so two
+        // concurrent refreshes cannot both rotate it (the loser gets 0 rows and is rejected).
+        var rotated = await _context.RefreshTokens
+            .Where(t => t.Id == existingToken.Id && t.TokenHash == hashedToken && !t.IsRevoked)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(t => t.TokenHash, HashRefreshToken(newRefreshToken))
+                .SetProperty(t => t.IsRevoked, false)
+                .SetProperty(t => t.CreatedAt, DateTime.UtcNow)
+                .SetProperty(t => t.ExpiresOn, refreshExpiresOn));
+        if (rotated == 0)
+        {
+            throw new SecurityTokenException("Refresh token has already been used.");
+        }
 
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
         var newAccessToken = CreateAccessToken(CreateClaims(user), expiresOn);

@@ -96,7 +96,9 @@ POST {{host}}/api/books
     "pageCount": 352,
     "topics": ["Software Engineering", "Programming"],
     "thumbnail": "https://books.google.com/books/content?id=5wBQEp6ruIAC&printsec=frontcover&img=1&zoom=1",
-    "googleVolumeId": "5wBQEp6ruIAC"
+    "googleVolumeId": "5wBQEp6ruIAC",
+    "publishedYear": 1999,
+    "description": "A guide to the pragmatic approach to software development."
 }
 
 ### Get all books

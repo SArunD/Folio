@@ -10,7 +10,11 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
     private readonly string? _apiKey = configuration["GCP:BooksAPIKey"];
 
     internal static BookResponse Map(Book book) =>
-        new(book.Id, book.Title, book.Author, book.PageCount, book.Topics, book.Thumbnail);
+        new(book.Id, book.Title, book.Author, book.PageCount, book.Topics, book.PublishedYear, book.Description, book.Thumbnail);
+
+    // Google's publishedDate is "YYYY", "YYYY-MM", or "YYYY-MM-DD".
+    private static int? ParseYear(string? publishedDate) =>
+        publishedDate is { Length: >= 4 } && int.TryParse(publishedDate[..4], out var year) ? year : null;
 
     private async Task<Book?> FindExistingAsync(string? volumeId)
     {
@@ -91,6 +95,8 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
         book.Author = request.Author;
         book.PageCount = request.PageCount;
         book.Topics = request.Topics ?? [];
+        book.PublishedYear = request.PublishedYear ?? book.PublishedYear;
+        book.Description = request.Description ?? book.Description;
         book.Thumbnail = request.Thumbnail;
         book.GoogleVolumeId = request.GoogleVolumeId;
 
@@ -107,6 +113,8 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
         book.Author = request.Author ?? book.Author;
         book.PageCount = request.PageCount ?? book.PageCount;
         book.Topics = request.Topics ?? book.Topics;
+        book.PublishedYear = request.PublishedYear ?? book.PublishedYear;
+        book.Description = request.Description ?? book.Description;
         book.Thumbnail = request.Thumbnail ?? book.Thumbnail;
         book.GoogleVolumeId = request.GoogleVolumeId ?? book.GoogleVolumeId;
 
@@ -135,6 +143,8 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
             info?.Authors is { Length: > 0 } authors ? string.Join(", ", authors) : null,
             info?.PageCount ?? 0,
             info?.Categories ?? [],
+            ParseYear(info?.PublishedDate),
+            info?.Description,
             info?.ImageLinks?.Thumbnail,
             volume.Id));
     }

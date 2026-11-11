@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Server.Services;
@@ -46,7 +47,7 @@ public sealed class UserBookService(AppDbContext context, IBookService bookServi
     public async Task<UserBookResponse> CreateAsync(Guid userId, CreateUserBookRequest request)
     {
         var book = await _context.Books.FindAsync(request.BookId)
-            ?? throw new InvalidOperationException($"Book '{request.BookId}' does not exist.");
+            ?? throw new APIException(HttpStatusCode.BadRequest, $"Book '{request.BookId}' does not exist.");
 
         var item = await _context.UserBooks
             .FirstOrDefaultAsync(ub => ub.UserId == userId && ub.BookId == request.BookId);

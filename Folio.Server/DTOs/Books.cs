@@ -7,6 +7,8 @@ public sealed record CreateBookRequest(
     [property: StringLength(255)] string? Author,
     [property: Range(0, int.MaxValue)] int PageCount,
     string[]? Topics = null,
+    int? PublishedYear = null,
+    string? Description = null,
     string? Thumbnail = null,
     string? GoogleVolumeId = null);
 
@@ -15,6 +17,8 @@ public sealed record UpdateBookRequest(
     [property: StringLength(255)] string? Author = null,
     [property: Range(0, int.MaxValue)] int? PageCount = null,
     string[]? Topics = null,
+    int? PublishedYear = null,
+    string? Description = null,
     string? Thumbnail = null,
     string? GoogleVolumeId = null);
 
@@ -24,6 +28,8 @@ public sealed record BookResponse(
     string? Author,
     int PageCount,
     string[] Topics,
+    int? PublishedYear,
+    string? Description,
     string? Thumbnail);
 
 // Minimal shapes for the Google Books volumes endpoint.
@@ -40,7 +46,9 @@ internal sealed record GoogleVolumeInfo(
     int? PageCount,
     string[]? Categories,
     GoogleImageLinks? ImageLinks,
-    GoogleIndustryIdentifier[]? IndustryIdentifiers);
+    GoogleIndustryIdentifier[]? IndustryIdentifiers,
+    string? PublishedDate,
+    string? Description);
 
 internal sealed record GoogleImageLinks(
     string? Thumbnail);
