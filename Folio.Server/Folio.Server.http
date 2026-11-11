@@ -1,6 +1,199 @@
-@Folio.Server_HostAddress = http://localhost:5179
+@host = http://localhost:5179
+@Auth = Authorization: Bearer {{login.response.body.accessToken}}
+@Json = Content-Type: application/json
 
-GET {{Folio.Server_HostAddress}}/weatherforecast/
-Accept: application/json
+# ============================================================================
+# AUTH
+# ============================================================================
 
-###
+### Register admin account
+POST {{host}}/api/users
+{{Json}}
+
+{
+    "username": "saiarun",
+    "email": "dav.saiarun@example.com",
+    "password": "Password123!"
+}
+
+### Register reader account
+# @name registerReader
+POST {{host}}/api/users
+{{Json}}
+
+{
+    "username": "reader",
+    "email": "reader@example.com",
+    "password": "Password123!"
+}
+
+### Authenticate (admin)
+# @name login
+POST {{host}}/api/auth/authenticate
+{{Json}}
+
+{
+    "username": "saiarun",
+    "password": "Password123!"
+}
+
+### Refresh token
+POST {{host}}/api/auth/refresh
+{{Json}}
+
+{
+    "refreshToken": "{{login.response.body.refreshToken}}"
+}
+
+# ============================================================================
+# USERS
+# ============================================================================
+
+### Get me
+# @name me
+GET {{host}}/api/users/me
+{{Auth}}
+
+### Get all users (admin)
+GET {{host}}/api/users
+{{Auth}}
+
+### Get user by id (admin)
+GET {{host}}/api/users/{{registerReader.response.body.id}}
+{{Auth}}
+
+### Update own profile
+PATCH {{host}}/api/users/{{me.response.body.id}}
+{{Auth}}
+{{Json}}
+
+{
+    "email": "dav.saiarun+updated@example.com"
+}
+
+### Set role (admin)
+PATCH {{host}}/api/users/{{registerReader.response.body.id}}/role
+{{Auth}}
+{{Json}}
+
+{
+    "role": "Admin"
+}
+
+# ============================================================================
+# BOOKS
+# ============================================================================
+
+### Create book (admin)
+# @name createBook
+POST {{host}}/api/books
+{{Auth}}
+{{Json}}
+
+{
+    "title": "The Pragmatic Programmer",
+    "author": "Andrew Hunt, David Thomas",
+    "pageCount": 352,
+    "topics": ["Software Engineering", "Programming"],
+    "thumbnail": "https://books.google.com/books/content?id=5wBQEp6ruIAC&printsec=frontcover&img=1&zoom=1",
+    "googleVolumeId": "5wBQEp6ruIAC",
+    "publishedYear": 1999,
+    "description": "A guide to the pragmatic approach to software development."
+}
+
+### Get all books
+GET {{host}}/api/books
+{{Auth}}
+
+### Get book by id
+GET {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
+
+### Filter books
+GET {{host}}/api/books/filter?pageCount=352
+{{Auth}}
+
+### Update book (admin)
+PATCH {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
+{{Json}}
+
+{
+    "title": "The Pragmatic Programmer (20th Anniversary Edition)"
+}
+
+# ============================================================================
+# USERBOOKS
+# ============================================================================
+
+### Create userbook
+# @name createUserBook
+POST {{host}}/api/userbooks
+{{Auth}}
+{{Json}}
+
+{
+    "bookId": "{{createBook.response.body.id}}",
+    "status": "WantToRead"
+}
+
+### Import userbook (googleVolumeId, isbn, or title/author)
+# @name importUserBook
+POST {{host}}/api/userbooks/import
+{{Auth}}
+{{Json}}
+
+{
+    "isbn": "9780132350884"
+}
+
+### Get all userbooks
+GET {{host}}/api/userbooks
+{{Auth}}
+
+### Get userbook by id
+GET {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
+
+### Update userbook
+PATCH {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
+{{Json}}
+
+{
+    "status": "Reading",
+    "currentPage": 50,
+    "rating": 4
+}
+
+### Filter userbooks
+GET {{host}}/api/userbooks/filter?status=Reading
+{{Auth}}
+
+# ============================================================================
+# TEARDOWN (delete children before parents)
+# ============================================================================
+
+### Delete userbook (created)
+DELETE {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
+
+### Delete userbook (imported)
+DELETE {{host}}/api/userbooks/{{importUserBook.response.body.id}}
+{{Auth}}
+
+### Delete book (created)
+DELETE {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
+
+### Delete book (imported)
+DELETE {{host}}/api/books/{{importUserBook.response.body.book.id}}
+{{Auth}}
+
+### Delete user (user)
+DELETE {{host}}/api/users/{{registerReader.response.body.id}}
+{{Auth}}
+
+### Logout (revokes refresh token)
+POST {{host}}/api/auth/logout
+{{Auth}}

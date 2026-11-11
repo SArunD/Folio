@@ -1,0 +1,51 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Folio.Server.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public sealed class BooksController(IBookService bookService) : ControllerBase
+{
+    private readonly IBookService _bookService = bookService;
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<BookResponse>> Get(Guid id)
+    {
+        var book = await _bookService.GetAsync(id);
+        return book is null ? NotFound() : Ok(book);
+    }
+    
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<BookResponse>>> GetAll()
+        => Ok(await _bookService.GetAllAsync());
+
+    [HttpGet("filter")]
+    public async Task<ActionResult<IReadOnlyList<BookResponse>>> GetFiltered([FromQuery] Dictionary<string, string> filters)
+        => Ok(await _bookService.GetFilteredAsync(filters));
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<BookResponse>> Create([FromBody] CreateBookRequest request)
+    {
+        var book = await _bookService.CreateAsync(request);
+        return Created($"/api/books/{book.Id}", book);
+    }
+
+    [HttpPatch("{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<BookResponse>> Update(Guid id, [FromBody] UpdateBookRequest request)
+    {
+        var book = await _bookService.UpdateAsync(id, request);
+        return book is null ? NotFound() : Ok(book);
+    }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult> Delete(Guid id)
+    {
+        var deleted = await _bookService.DeleteAsync(id);
+        return deleted ? NoContent() : NotFound();
+    }
+}
