@@ -6,6 +6,7 @@ public sealed class Book
     public string Title { get; set; } = string.Empty;
     public string? Author { get; set; } = null;
     public int PageCount { get; set; }
+    public string[] Topics { get; set; } = [];
     public int? PublishedYear { get; set; }
     public string? Description { get; set; }
     public string? Thumbnail { get; set; }

@@ -1,4 +1,4 @@
-namespace Folio.Server.Services.Auth;
+namespace Folio.Server.Services.Interfaces;
 
 public interface ITokenService
 {

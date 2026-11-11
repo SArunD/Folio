@@ -1,4 +1,4 @@
-namespace Folio.Server.Services;
+namespace Folio.Server.Services.Interfaces;
 
 public interface IBookService
 {
@@ -8,5 +8,5 @@ public interface IBookService
     Task<BookResponse> CreateAsync(CreateBookRequest request);
     Task<BookResponse?> UpdateAsync(Guid id, UpdateBookRequest request);
     Task<bool> DeleteAsync(Guid id);
-    Task<BookResponse> ImportFromGoogleAsync(string volumeId);
+    Task<BookResponse?> ImportAsync(string? volumeId, string? isbn, string? title, string? author);
 }

@@ -9,11 +9,10 @@ global using Folio.Server.Extensions;
 
 // Models/
 global using Folio.Server.Models;
-global using Folio.Server.Models.Auth;
 
 // Options/
 global using Folio.Server.Options;
 
 // Services/
 global using Folio.Server.Services;
-global using Folio.Server.Services.Auth;
+global using Folio.Server.Services.Interfaces;

@@ -1,4 +1,4 @@
-namespace Folio.Server.Models.Auth;
+namespace Folio.Server.Models;
 
 public sealed class RefreshToken
 {

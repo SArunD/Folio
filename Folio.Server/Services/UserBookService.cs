@@ -2,13 +2,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Folio.Server.Services;
 
-public sealed class UserBookService(AppDbContext context) : IUserBookService
+public sealed class UserBookService(AppDbContext context, IBookService bookService) : IUserBookService
 {
     private readonly AppDbContext _context = context;
+    private readonly IBookService _bookService = bookService;
 
     private static UserBookResponse Map(UserBook item) =>
         new(item.Id,
-            new BookResponse(item.Book.Id, item.Book.Title, item.Book.Author, item.Book.PageCount, item.Book.Thumbnail),
+            BookService.Map(item.Book),
             item.Status, item.CurrentPage, item.Rating, item.Review, item.Notes, item.StartedAt, item.FinishedAt);
 
     public async Task<UserBookResponse?> GetAsync(Guid userId, Guid id)
@@ -99,5 +100,22 @@ public sealed class UserBookService(AppDbContext context) : IUserBookService
         _context.UserBooks.Remove(item);
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    // Resolves a book from Google (volume id / ISBN / title+author) and shelves it for the user.
+    public async Task<UserBookResponse?> ImportAsync(Guid userId, ImportUserBookRequest request)
+    {
+        var book = await _bookService.ImportAsync(request.GoogleVolumeId, request.Isbn, request.Title, request.Author);
+        if (book is null) return null;
+
+        return await CreateAsync(userId, new CreateUserBookRequest(
+            book.Id,
+            request.Status,
+            request.CurrentPage,
+            request.Rating,
+            request.Review,
+            request.Notes,
+            request.StartedAt,
+            request.FinishedAt));
     }
 }

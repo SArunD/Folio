@@ -45,4 +45,18 @@ public sealed class UserBooksController(IUserBookService userBookService) : Cont
         var deleted = await _userBookService.DeleteAsync(User.GetUserId(), id);
         return deleted ? NoContent() : NotFound();
     }
+
+    [HttpPost("import")]
+    public async Task<ActionResult<UserBookResponse>> Import([FromBody] ImportUserBookRequest request)
+    {
+        try
+        {
+            var item = await _userBookService.ImportAsync(User.GetUserId(), request);
+            return item is null ? NotFound("No matching book found on Google Books.") : Ok(item);
+        }
+        catch (HttpRequestException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, ex.Message);
+        }
+    }
 }

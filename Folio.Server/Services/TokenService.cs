@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Folio.Server.Services.Auth;
+namespace Folio.Server.Services;
 
 public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbContext) : ITokenService
 {

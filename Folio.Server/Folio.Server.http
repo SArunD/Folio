@@ -1,38 +1,14 @@
-@Folio_HostAddress = http://localhost:5179
+@host = http://localhost:5179
+@Auth = Authorization: Bearer {{login.response.body.accessToken}}
+@Json = Content-Type: application/json
 
-### ===== Auth =====
+# ============================================================================
+# AUTH
+# ============================================================================
 
-### 1. Authenticate
-# @name loginSession
-POST {{Folio_HostAddress}}/api/auth/authenticate
-Content-Type: application/json
-Accept: application/json
-
-{
-    "username": "saiarun",
-    "password": "Password123!"
-}
-
-###
-
-### 2. Refresh
-POST {{Folio_HostAddress}}/api/auth/refresh
-Content-Type: application/json
-Accept: application/json
-
-{
-    "refreshToken": "{{loginSession.response.body.refreshToken}}"
-}
-
-###
-
-### ===== Users =====
-
-### 3. Register User
-# @name registerUser
-POST {{Folio_HostAddress}}/api/users
-Content-Type: application/json
-Accept: application/json
+### Register admin account
+POST {{host}}/api/users
+{{Json}}
 
 {
     "username": "saiarun",
@@ -40,150 +16,147 @@ Accept: application/json
     "password": "Password123!"
 }
 
-###
-
-### 4. Get Me
-GET {{Folio_HostAddress}}/api/users/me
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 5. Get All Users (Admin)
-GET {{Folio_HostAddress}}/api/users
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 6. Get User By Id (Admin)
-GET {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 7. Update User (self or Admin)
-PATCH {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Register reader account
+# @name registerReader
+POST {{host}}/api/users
+{{Json}}
 
 {
-    "email": "changed@example.com"
+    "username": "reader",
+    "email": "reader@example.com",
+    "password": "Password123!"
 }
 
-###
+### Authenticate (admin)
+# @name login
+POST {{host}}/api/auth/authenticate
+{{Json}}
 
-### 8. Set User Role (Admin)
-PATCH {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}/role
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+{
+    "username": "saiarun",
+    "password": "Password123!"
+}
+
+### Refresh token
+POST {{host}}/api/auth/refresh
+{{Json}}
+
+{
+    "refreshToken": "{{login.response.body.refreshToken}}"
+}
+
+# ============================================================================
+# USERS
+# ============================================================================
+
+### Get me
+# @name me
+GET {{host}}/api/users/me
+{{Auth}}
+
+### Get all users (admin)
+GET {{host}}/api/users
+{{Auth}}
+
+### Get user by id (admin)
+GET {{host}}/api/users/{{registerReader.response.body.id}}
+{{Auth}}
+
+### Update own profile
+PATCH {{host}}/api/users/{{me.response.body.id}}
+{{Auth}}
+{{Json}}
+
+{
+    "email": "dav.saiarun+updated@example.com"
+}
+
+### Set role (admin)
+PATCH {{host}}/api/users/{{registerReader.response.body.id}}/role
+{{Auth}}
+{{Json}}
 
 {
     "role": "Admin"
 }
 
-###
+# ============================================================================
+# BOOKS
+# ============================================================================
 
-### 9. Delete User (Admin)
-DELETE {{Folio_HostAddress}}/api/users/{{registerUser.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### ===== Books =====
-
-### 10. Create Book (Admin)
+### Create book (admin)
 # @name createBook
-POST {{Folio_HostAddress}}/api/books
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+POST {{host}}/api/books
+{{Auth}}
+{{Json}}
 
 {
     "title": "The Pragmatic Programmer",
     "author": "Andrew Hunt, David Thomas",
     "pageCount": 352,
+    "topics": ["Software Engineering", "Programming"],
     "thumbnail": "https://books.google.com/books/content?id=5wBQEp6ruIAC&printsec=frontcover&img=1&zoom=1",
     "googleVolumeId": "5wBQEp6ruIAC"
 }
 
-###
+### Get all books
+GET {{host}}/api/books
+{{Auth}}
 
-### 11. Get All Books
-GET {{Folio_HostAddress}}/api/books
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Get book by id
+GET {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
 
-###
+### Filter books
+GET {{host}}/api/books/filter?pageCount=352
+{{Auth}}
 
-### 12. Get Book By Id
-GET {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 13. Get Filtered Books
-# Any query key matching a Book column (case-insensitive) is applied as equality.
-GET {{Folio_HostAddress}}/api/books/filter?pageCount=352
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
-
-### 14. Update Book (Admin)
-PATCH {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Update book (admin)
+PATCH {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
+{{Json}}
 
 {
-    "title": "The Pragmatic Programmer (20th Anniversary Edition)",
-    "pageCount": 352
+    "title": "The Pragmatic Programmer (20th Anniversary Edition)"
 }
 
-###
+# ============================================================================
+# USERBOOKS
+# ============================================================================
 
-### ===== UserBooks =====
-
-### 15. Create UserBook
+### Create userbook
 # @name createUserBook
-POST {{Folio_HostAddress}}/api/userbooks
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+POST {{host}}/api/userbooks
+{{Auth}}
+{{Json}}
 
 {
     "bookId": "{{createBook.response.body.id}}",
-    "status": "WantToRead",
-    "currentPage": 0
+    "status": "WantToRead"
 }
 
-###
+### Import userbook (googleVolumeId, isbn, or title/author)
+# @name importUserBook
+POST {{host}}/api/userbooks/import
+{{Auth}}
+{{Json}}
 
-### 16. Get All UserBooks
-GET {{Folio_HostAddress}}/api/userbooks
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+{
+    "isbn": "9780132350884"
+}
 
-###
+### Get all userbooks
+GET {{host}}/api/userbooks
+{{Auth}}
 
-### 17. Get UserBook By Id
-GET {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Get userbook by id
+GET {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
 
-###
-
-### 18. Update UserBook
-PATCH {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
-Content-Type: application/json
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Update userbook
+PATCH {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
+{{Json}}
 
 {
     "status": "Reading",
@@ -191,28 +164,30 @@ Authorization: Bearer {{loginSession.response.body.accessToken}}
     "rating": 4
 }
 
-###
+### Filter userbooks
+GET {{host}}/api/userbooks/filter?status=Reading
+{{Auth}}
 
-### 19. Get Filtered UserBooks
-# Status is "Reading" after request 18.
-GET {{Folio_HostAddress}}/api/userbooks/filter?status=Reading
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+# ============================================================================
+# TEARDOWN (delete children before parents)
+# ============================================================================
 
-###
+### Delete userbook (created)
+DELETE {{host}}/api/userbooks/{{createUserBook.response.body.id}}
+{{Auth}}
 
-### 20. Delete UserBook
-DELETE {{Folio_HostAddress}}/api/userbooks/{{createUserBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
+### Delete userbook (imported)
+DELETE {{host}}/api/userbooks/{{importUserBook.response.body.id}}
+{{Auth}}
 
-###
+### Delete book (created)
+DELETE {{host}}/api/books/{{createBook.response.body.id}}
+{{Auth}}
 
-### ===== Cleanup =====
+### Delete book (imported)
+DELETE {{host}}/api/books/{{importUserBook.response.body.book.id}}
+{{Auth}}
 
-### 21. Delete Book (Admin)
-DELETE {{Folio_HostAddress}}/api/books/{{createBook.response.body.id}}
-Accept: application/json
-Authorization: Bearer {{loginSession.response.body.accessToken}}
-
-###
+### Delete user (user)
+DELETE {{host}}/api/users/{{registerReader.response.body.id}}
+{{Auth}}

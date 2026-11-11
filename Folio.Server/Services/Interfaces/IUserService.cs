@@ -1,4 +1,4 @@
-namespace Folio.Server.Services;
+namespace Folio.Server.Services.Interfaces;
 
 public interface IUserService
 {
