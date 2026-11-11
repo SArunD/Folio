@@ -93,11 +93,11 @@ namespace Folio.Server.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
 
                     b.Property<DateTime>("ExpiresOn")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("expires_on");
 
                     b.Property<bool>("IsRevoked")
@@ -106,7 +106,7 @@ namespace Folio.Server.Migrations
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasColumnType("character varying")
                         .HasColumnName("token_hash");
 
                     b.Property<Guid>("UserId")
@@ -196,7 +196,9 @@ namespace Folio.Server.Migrations
                         .HasColumnName("finished_at");
 
                     b.Property<string>("Notes")
-                        .HasColumnType("text")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb")
                         .HasColumnName("notes");
 
                     b.Property<int?>("Rating")
@@ -227,9 +229,6 @@ namespace Folio.Server.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_user_books");
-
-                    b.HasIndex("BookId")
-                        .HasDatabaseName("ix_user_books_book_id");
 
                     b.HasIndex("UserId", "BookId")
                         .IsUnique()
