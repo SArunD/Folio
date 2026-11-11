@@ -1,8 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Folio.Server.DTOs;
 
 public sealed record AuthRequest(
-    string Username,
-    string Password);
+    [property: Required] string Username,
+    [property: Required] string Password);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -10,7 +12,7 @@ public sealed record AuthResponse(
     DateTime ExpiresOn);
 
 public sealed record RefreshRequest(
-    string RefreshToken);
+    [property: Required] string RefreshToken);
 
 public sealed record RefreshResponse(
     string AccessToken,

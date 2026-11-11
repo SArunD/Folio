@@ -1,10 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Folio.Server.DTOs;
 
 public sealed record CreateUserBookRequest(
     Guid BookId,
     Status Status,
-    int CurrentPage = 0,
-    int? Rating = null,
+    [property: Range(0, int.MaxValue)] int CurrentPage = 0,
+    [property: Range(1, 5)] int? Rating = null,
     string? Review = null,
     string? Notes = null,
     DateTime? StartedAt = null,
@@ -12,8 +14,8 @@ public sealed record CreateUserBookRequest(
 
 public sealed record UpdateUserBookRequest(
     Status? Status = null,
-    int? CurrentPage = null,
-    int? Rating = null,
+    [property: Range(0, int.MaxValue)] int? CurrentPage = null,
+    [property: Range(1, 5)] int? Rating = null,
     string? Review = null,
     string? Notes = null,
     DateTime? StartedAt = null,
@@ -25,8 +27,8 @@ public sealed record ImportUserBookRequest(
     string? Title = null,
     string? Author = null,
     Status Status = Status.WantToRead,
-    int CurrentPage = 0,
-    int? Rating = null,
+    [property: Range(0, int.MaxValue)] int CurrentPage = 0,
+    [property: Range(1, 5)] int? Rating = null,
     string? Review = null,
     string? Notes = null,
     DateTime? StartedAt = null,

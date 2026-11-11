@@ -20,7 +20,7 @@ public sealed class UserBook
     public int CurrentPage { get; set; }
     public int? Rating { get; set; }
     public string? Review { get; set; }
-    public string Notes { get; set; } = "[]";
+    public string? Notes { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

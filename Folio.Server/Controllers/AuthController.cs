@@ -35,4 +35,12 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        await _tokenService.RevokeTokenAsync(User.GetUserId());
+        return NoContent();
+    }
 }

@@ -1,17 +1,19 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Folio.Server.DTOs;
 
 public sealed record CreateBookRequest(
-    string Title,
-    string? Author,
-    int PageCount,
+    [property: Required, StringLength(255)] string Title,
+    [property: StringLength(255)] string? Author,
+    [property: Range(0, int.MaxValue)] int PageCount,
     string[]? Topics = null,
     string? Thumbnail = null,
     string? GoogleVolumeId = null);
 
 public sealed record UpdateBookRequest(
-    string? Title = null,
-    string? Author = null,
-    int? PageCount = null,
+    [property: StringLength(255)] string? Title = null,
+    [property: StringLength(255)] string? Author = null,
+    [property: Range(0, int.MaxValue)] int? PageCount = null,
     string[]? Topics = null,
     string? Thumbnail = null,
     string? GoogleVolumeId = null);

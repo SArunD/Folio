@@ -44,7 +44,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                         : v == "completed" ? Status.Completed
                         : Status.Dropped);
 
-            userBook.Property(ub => ub.Notes).HasColumnType("jsonb");
             userBook.HasIndex(ub => new { ub.UserId, ub.BookId }).IsUnique();
             userBook.HasOne(ub => ub.Book).WithMany().HasForeignKey(ub => ub.BookId);
             userBook.ToTable(t =>

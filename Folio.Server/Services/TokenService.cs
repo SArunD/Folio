@@ -85,7 +85,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         var hashedToken = HashRefreshToken(refreshToken);
         var existingToken = await _context.RefreshTokens
             .FirstOrDefaultAsync(t => t.TokenHash == hashedToken);
-        if (existingToken is null || existingToken.ExpiresOn <= DateTime.UtcNow)
+        if (existingToken is null || existingToken.IsRevoked || existingToken.ExpiresOn <= DateTime.UtcNow)
         {
             throw new SecurityTokenException("Refresh token is invalid, expired, or revoked.");
         }
@@ -102,5 +102,12 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         var expiresOn = DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes);
         var newAccessToken = CreateAccessToken(CreateClaims(user), expiresOn);
         return new RefreshResponse(newAccessToken, newRefreshToken, expiresOn);
+    }
+
+    public async Task RevokeTokenAsync(Guid userId)
+    {
+        await _context.RefreshTokens
+            .Where(t => t.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsRevoked, true));
     }
 }

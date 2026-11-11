@@ -191,3 +191,7 @@ DELETE {{host}}/api/books/{{importUserBook.response.body.book.id}}
 ### Delete user (user)
 DELETE {{host}}/api/users/{{registerReader.response.body.id}}
 {{Auth}}
+
+### Logout (revokes refresh token)
+POST {{host}}/api/auth/logout
+{{Auth}}
