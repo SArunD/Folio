@@ -1,4 +1,4 @@
-@host = http://localhost:5179
+@host = http://localhost:5001
 @Auth = Authorization: Bearer {{login.response.body.accessToken}}
 @Json = Content-Type: application/json
 

@@ -19,7 +19,6 @@
   "dependencies": {
     "@sarund/api": "workspace:*",
     "@sarund/ui": "workspace:*",
-    "folio": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

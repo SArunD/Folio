@@ -172,9 +172,6 @@ importers:
       '@sarund/ui':
         specifier: workspace:*
         version: link:packages/ui
-      folio:
-        specifier: workspace:*
-        version: link:packages/folio
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -232,18 +229,6 @@ importers:
         version: 8.3.7(@types/node@24.19.2)
 
   packages/api: {}
-
-  packages/folio:
-    dependencies:
-      '@sarund/api':
-        specifier: workspace:*
-        version: link:../api
-      '@sarund/ui':
-        specifier: workspace:*
-        version: link:../ui
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
 
   packages/ui:
     dependencies:
