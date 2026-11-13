@@ -20,7 +20,13 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    "paths": {
+      "@sarund/ui": ["../packages/ui/src/index.ts"],
+      "@sarund/api": ["../packages/api/src/index.ts"],
+      "folio": ["../packages/folio/src/index.ts"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "../packages/ui/src", "../packages/api/src", "../packages/folio/src"]
 }
