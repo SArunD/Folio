@@ -1,0 +1,134 @@
+/* ── Theme tokens ─────────────────────────────────────────── */
+
+:root {
+  --ui-font: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui-font-signature: 'Momo Signature', 'Segoe Script', cursive;
+  --ui-radius: 12px;
+  --ui-radius-lg: 20px;
+  --ui-accent: #60a5fa;
+  --ui-primary-bg: #2563eb;
+  --ui-primary-bg-hover: #1d4ed8;
+  --ui-primary-fg: #ffffff;
+  --ui-text: #e5e7eb;
+  --ui-text-dim: #9ca3af;
+  --ui-surface: rgba(23, 26, 33, 0.72);
+  --ui-border: rgba(255, 255, 255, 0.12);
+  --ui-focus: rgba(96, 165, 250, 0.35);
+  --ui-tooltip-bg: #f4f4f5;
+  --ui-tooltip-fg: #18181b;
+  --ui-tooltip-line: rgba(9, 9, 11, 0.12);
+  --ui-icon-size: 1.125rem;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --ui-accent: #2563eb;
+  --ui-primary-bg: #2563eb;
+  --ui-primary-bg-hover: #1d4ed8;
+  --ui-primary-fg: #ffffff;
+  --ui-text: #0f172a;
+  --ui-text-dim: #64748b;
+  --ui-surface: rgba(255, 255, 255, 0.85);
+  --ui-border: rgba(15, 23, 42, 0.12);
+  --ui-focus: rgba(37, 99, 235, 0.22);
+  --ui-tooltip-bg: #18181b;
+  --ui-tooltip-fg: #f8fafc;
+  --ui-tooltip-line: rgba(255, 255, 255, 0.14);
+  color-scheme: light;
+}
+
+/* ── Global reset ─────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* ── Icon glyphs inside icon buttons ──────────────────────── */
+
+.ui-icon-btn :where(.material-icons) {
+  display: block;
+  font-size: var(--ui-icon-size);
+  line-height: 1;
+  font-feature-settings: 'liga';
+}
+
+/* ── Tooltip pseudo-elements (attr() → impossible in Tailwind) ── */
+
+.ui-btn[data-tooltip]::after,
+.ui-icon-btn[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  z-index: 30;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ui-tooltip-fg);
+  background: var(--ui-tooltip-bg);
+  border: 1px solid var(--ui-tooltip-line);
+  border-radius: 8px;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-2px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.ui-btn[data-tooltip]::before,
+.ui-icon-btn[data-tooltip]::before {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  z-index: 31;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 6px 7px;
+  border-color: transparent transparent var(--ui-tooltip-bg);
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.ui-btn[data-tooltip]:hover::after,
+.ui-btn[data-tooltip]:focus-visible::after,
+.ui-icon-btn[data-tooltip]:hover::after,
+.ui-icon-btn[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ui-btn[data-tooltip]:hover::before,
+.ui-btn[data-tooltip]:focus-visible::before,
+.ui-icon-btn[data-tooltip]:hover::before,
+.ui-icon-btn[data-tooltip]:focus-visible::before {
+  opacity: 1;
+}
+
+/* Right-aligned tooltips */
+.ui-btn[data-tooltip][data-tooltip-align='end']::after,
+.ui-icon-btn[data-tooltip][data-tooltip-align='end']::after {
+  left: auto;
+  right: 0;
+  transform: translateY(-2px);
+}
+
+.ui-btn[data-tooltip][data-tooltip-align='end']:hover::after,
+.ui-btn[data-tooltip][data-tooltip-align='end']:focus-visible::after,
+.ui-icon-btn[data-tooltip][data-tooltip-align='end']:hover::after,
+.ui-icon-btn[data-tooltip][data-tooltip-align='end']:focus-visible::after {
+  transform: translateY(0);
+}
+
+.ui-btn[data-tooltip][data-tooltip-align='end']::before,
+.ui-icon-btn[data-tooltip][data-tooltip-align='end']::before {
+  left: auto;
+  right: 8px;
+  transform: none;
+}
