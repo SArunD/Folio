@@ -21,8 +21,13 @@ export function createApi(baseUrl = '/api'): ApiMethod {
   async function getResponse<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(
       `${baseUrl}${path}`, {
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      credentials: 'include',
       ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Use-Cookie': 'true',
+        ...init?.headers,
+      },
     })
     
     if (!res.ok) throw new ApiError(res.status, await res.text())

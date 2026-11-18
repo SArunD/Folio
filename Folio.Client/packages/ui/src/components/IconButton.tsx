@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../lib/cn'
 
@@ -35,16 +35,20 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   'aria-label': string
 }
 
-export function IconButton({
-  variant,
-  size,
-  tooltip,
-  tooltipAlign = 'center',
-  className,
-  ...rest
-}: IconButtonProps) {
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  {
+    variant,
+    size,
+    tooltip,
+    tooltipAlign = 'center',
+    className,
+    ...rest
+  },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type={rest.type ?? 'button'}
       className={cn(iconButtonCVA({ variant, size, className }))}
       data-tooltip={tooltip}
@@ -52,4 +56,4 @@ export function IconButton({
       {...rest}
     />
   )
-}
+})

@@ -1,25 +1,63 @@
-import { useState, type FormEvent } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { useState, type SubmitEvent } from 'react'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { ApiError } from '@sarund/api'
 import { Button, Card, Input } from '@sarund/ui'
+import { api } from '../lib/api'
+import { getCurrentUser, setCurrentUser } from '../lib/auth'
 
 export const Route = createFileRoute('/login')({
+  beforeLoad: async () => {
+    const user = await getCurrentUser()
+    if (user) {
+      setCurrentUser(user)
+      throw redirect({ to: '/', replace: true })
+    }
+  },
   component: Login,
 })
 
 interface LoginFormState {
-  email: string
+  username: string
   password: string
   error: string | null
   pending: boolean
   done: boolean
 }
 
+interface AuthResponse {
+  expiresOn: string
+}
+
 const initial: LoginFormState = {
-  email: '',
+  username: '',
   password: '',
   error: null,
   pending: false,
   done: false,
+}
+
+function describeLoginError(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Invalid username or password.'
+    if (error.status === 429) return 'Too many attempts. Try again in a minute.'
+
+    try {
+      const body: unknown = JSON.parse(error.body)
+      if (typeof body === 'string') return body
+      if (
+        body !== null &&
+        typeof body === 'object' &&
+        'message' in body &&
+        typeof body.message === 'string'
+      ) {
+        return body.message
+      }
+    } catch {
+      // Fall through to the generic message.
+    }
+  }
+
+  return 'Could not reach the server. Try again.'
 }
 
 function Login() {
@@ -44,29 +82,45 @@ function Login() {
 }
 
 function useLoginForm() {
+  const navigate = useNavigate()
   const [state, setState] = useState<LoginFormState>(initial)
 
-  const setEmail = (email: string) => setState((s) => ({ ...s, email }))
+  const setUsername = (username: string) => setState((s) => ({ ...s, username }))
   const setPassword = (password: string) => setState((s) => ({ ...s, password }))
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!state.email.trim() || !state.password) {
-      setState((s) => ({ ...s, error: 'Enter your email and password to continue.' }))
+    if (!state.username.trim() || !state.password) {
+      setState((s) => ({ ...s, error: 'Enter your username and password to continue.' }))
       return
     }
+
     setState((s) => ({ ...s, error: null, pending: true }))
-    window.setTimeout(
-      () => setState((s) => ({ ...s, pending: false, done: true })),
-      900,
-    )
+
+    try {
+      await api.post<AuthResponse>('/auth/authenticate', {
+        username: state.username.trim(),
+        password: state.password,
+      })
+    } catch (error) {
+      setState((s) => ({
+        ...s,
+        pending: false,
+        error: describeLoginError(error),
+      }))
+      return
+    }
+
+    setState((s) => ({ ...s, pending: true, done: true }))
+    await new Promise((resolve) => setTimeout(resolve, 800))
+    await navigate({ to: '/', replace: true })
   }
 
-  return { ...state, setEmail, setPassword, submit }
+  return { ...state, setUsername, setPassword, submit }
 }
 
 function LoginForm() {
-  const { email, password, error, pending, done, setEmail, setPassword, submit } =
+  const { username, password, error, pending, done, setUsername, setPassword, submit } =
     useLoginForm()
 
   return (
@@ -80,15 +134,16 @@ function LoginForm() {
         </p>
       </header>
 
-      <form className="flex flex-col gap-3.5" onSubmit={submit} noValidate>
+      <form className="flex flex-col gap-3.5" onSubmit={submit}>
         <Input
-          label="Email"
-          type="email"
-          name="email"
-          placeholder="you@example.com"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          label="Username"
+          type="text"
+          name="username"
+          placeholder="your-username"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
         />
         <Input
           label="Password"
@@ -96,6 +151,7 @@ function LoginForm() {
           name="password"
           placeholder="••••••••"
           autoComplete="current-password"
+          required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
@@ -116,12 +172,12 @@ function LoginForm() {
         )}
         {done && (
           <p className="m-0 text-[13px] text-[#4ade80]" role="status">
-            Signed in — welcome to Folio.
+            Signed In — Welcome to Folio!
           </p>
         )}
 
         <Button type="submit" size="lg" block disabled={pending}>
-          {pending ? 'Signing in…' : 'Sign in'}
+          {done ? 'Signed In' : pending ? 'Signing In…' : 'Sign In'}
         </Button>
       </form>
     </Card>
