@@ -1,17 +1,8 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import { getCurrentUser, setCurrentUser } from '../lib/auth'
+import { createFileRoute } from '@tanstack/react-router'
+import { requireCurrentUser } from '../lib/guards'
 
 export const Route = createFileRoute('/')({
-  beforeLoad: async () => {
-    const user = await getCurrentUser()
-    if (!user) {
-      setCurrentUser(null)
-      throw redirect({ to: '/login' })
-    }
-
-    setCurrentUser(user)
-    return { user }
-  },
+  beforeLoad: requireCurrentUser,
   component: Index,
 })
 

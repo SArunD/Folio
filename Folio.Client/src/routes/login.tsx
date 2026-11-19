@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { ApiError } from '@sarund/api'
-import { Button, Card, Input } from '@sarund/ui'
+import { Button, Card, Checkbox, Form, FormError, FormSuccess, Input } from '@sarund/ui'
 import { api } from '../lib/api'
 import { getCurrentUser, setCurrentUser } from '../lib/auth'
 
@@ -134,7 +134,7 @@ function LoginForm() {
         </p>
       </header>
 
-      <form className="flex flex-col gap-3.5" onSubmit={submit}>
+      <Form onSubmit={submit}>
         <Input
           label="Username"
           type="text"
@@ -142,6 +142,7 @@ function LoginForm() {
           placeholder="your-username"
           autoComplete="username"
           required
+          disabled={pending}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
@@ -152,34 +153,20 @@ function LoginForm() {
           placeholder="••••••••"
           autoComplete="current-password"
           required
+          disabled={pending}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-[#9ca3af] in-data-[theme=light]:text-[#64748b]">
-          <input
-            type="checkbox"
-            name="remember"
-            className="size-[15px] cursor-pointer accent-(--ui-accent)"
-          />
-          <span>Remember me</span>
-        </label>
+        <Checkbox label="Remember me" name="remember" disabled={pending} />
 
-        {error && (
-          <p className="m-0 text-[13px] text-[#f87171]" role="alert">
-            {error}
-          </p>
-        )}
-        {done && (
-          <p className="m-0 text-[13px] text-[#4ade80]" role="status">
-            Signed In — Welcome to Folio!
-          </p>
-        )}
+        {error && <FormError>{error}</FormError>}
+        {done && <FormSuccess>Signed In — Welcome to Folio!</FormSuccess>}
 
-        <Button type="submit" size="lg" block disabled={pending}>
+        <Button type="submit" size="lg" block disabled={pending} loading={pending && !done}>
           {done ? 'Signed In' : pending ? 'Signing In…' : 'Sign In'}
         </Button>
-      </form>
+      </Form>
     </Card>
   )
 }

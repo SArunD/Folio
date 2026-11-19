@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { SideMenuItem } from '@sarund/ui'
-import { createRootRouteWithContext, Outlet, useNavigate } from '@tanstack/react-router'
+import { createRootRouteWithContext, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { Header, Footer } from '../components'
 
@@ -10,14 +10,28 @@ export interface RouterContext {
 
 function RootLayout() {
   const navigate = useNavigate()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
   const menuItems: SideMenuItem[] = [
-    { label: 'Home', icon: 'home', onClick: () => navigate({ to: '/' }) },
+    {
+      label: 'Home',
+      icon: 'home',
+      group: 'Personal',
+      active: pathname === '/',
+      onClick: () => navigate({ to: '/' }),
+    },
+    {
+      label: 'Library',
+      icon: 'menu_book',
+      group: 'Discover',
+      active: pathname === '/books',
+      onClick: () => navigate({ to: '/books' }),
+    },
   ]
 
   return (
-    <div className="flex h-dvh flex-col overflow-x-clip bg-[#0f1115] text-[#e5e7eb] [font-family:var(--ui-font)] in-data-[theme=light]:bg-[#f8fafc] in-data-[theme=light]:text-[#0f172a]">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0f1115] text-[#e5e7eb] [font-family:var(--ui-font)] in-data-[theme=light]:bg-[#f8fafc] in-data-[theme=light]:text-[#0f172a]">
       <Header menuItems={menuItems} />
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="ui-scroll flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <Outlet />
       </div>
       <Footer />

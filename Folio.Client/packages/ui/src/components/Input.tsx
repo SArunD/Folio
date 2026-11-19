@@ -1,32 +1,11 @@
-import { useId, useState, type ChangeEvent, type InputHTMLAttributes, type InvalidEvent } from 'react'
+import { useId, useState, type ChangeEvent, type InputHTMLAttributes, type InvalidEvent, type ReactNode } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { IconButton } from './IconButton'
+import { Label } from './Label'
 import { cn } from '../lib/cn'
+import { fieldControlCVA, type FieldSize } from '../lib/field'
 
-const inputCVA = cva(
-  [
-    'w-full rounded-[var(--ui-radius)] p-3 text-base font-sans outline-none',
-    '[font-family:var(--ui-font)] text-[var(--ui-text)] bg-black/30 border border-[var(--ui-border)]',
-    'transition-colors duration-150 ease-out',
-    'placeholder:text-white/[0.35]',
-    'focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)]',
-    'aria-invalid:border-red-400',
-    '[[data-theme=light]_&]:bg-white/90',
-    '[[data-theme=light]_&]:placeholder:text-zinc-900/40',
-  ],
-  {
-    variants: {
-      size: {
-        sm: 'p-2 text-sm rounded-[8px]',
-        md: 'p-3 text-base rounded-[var(--ui-radius)]',
-        lg: 'p-4 text-lg rounded-[var(--ui-radius-lg)]',
-      },
-    },
-    defaultVariants: {
-      size: 'md',
-    },
-  },
-)
+const inputCVA = fieldControlCVA
 
 const fieldWrapperCVA = cva(
   [
@@ -53,7 +32,9 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   error?: string
   requiredMessage?: string
   align?: 'left' | 'center' | 'right'
-  size?: 'sm' | 'md' | 'lg'
+  size?: FieldSize
+  /** Node rendered inside the control, after the text (e.g. a clear button). */
+  trailing?: ReactNode
 }
 
 export function Input({
@@ -70,6 +51,7 @@ export function Input({
   value,
   defaultValue,
   disabled,
+  trailing,
   onChange,
   onInvalid,
   ...rest
@@ -119,22 +101,14 @@ export function Input({
   return (
     <div className={cn(fieldWrapperCVA({ align }), className)}>
       {label && (
-        <label
-          className="text-[12px] font-medium tracking-widest uppercase text-(--ui-text-dim)"
-          htmlFor={fieldId}
-        >
+        <Label htmlFor={fieldId} required={required}>
           {label}
-          {required && (
-            <span className="ml-0.5 text-red-400" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
+        </Label>
       )}
       <div className="relative flex">
         <input
           id={fieldId}
-          className={cn(inputCVA({ size }), isPassword && 'pr-10')}
+          className={cn(inputCVA({ size }), (isPassword || trailing) && 'pr-10')}
           type={inputType}
           required={required}
           disabled={disabled}
@@ -161,6 +135,7 @@ export function Input({
             </span>
           </IconButton>
         )}
+        {trailing}
         {showRequiredWarning && (
           <span id={warningId} className="ui-field-warning" role="alert">
             {requiredMessage}

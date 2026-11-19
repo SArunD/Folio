@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { AnimationEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { IconButton } from './IconButton'
@@ -8,9 +8,11 @@ const CLOSE_FALLBACK_MS = 300
 export interface SideMenuItem {
   label: string
   icon?: string
+  group?: string
   href?: string
   onClick?: () => void
   disabled?: boolean
+  active?: boolean
 }
 
 export interface SideMenuProps {
@@ -129,8 +131,8 @@ export function SideMenu({
                 </IconButton>
               </header>
 
-              <nav className="ui-side-menu__nav" aria-label={title}>
-                {items.map((item) => {
+              <nav className="ui-side-menu__nav ui-scroll" aria-label={title}>
+                {items.map((item, index) => {
                   const content = (
                     <>
                       {item.icon && (
@@ -141,37 +143,44 @@ export function SideMenu({
                       <span>{item.label}</span>
                     </>
                   )
+                  const showGroup =
+                    Boolean(item.group) && item.group !== items[index - 1]?.group
 
-                  if (item.href) {
-                    return (
-                      <a
-                        key={item.label}
-                        className="ui-side-menu__item"
-                        href={item.href}
-                        aria-disabled={item.disabled || undefined}
-                        onClick={(event) => {
-                          if (item.disabled) {
-                            event.preventDefault()
-                            return
-                          }
-                          select(item)
-                        }}
-                      >
-                        {content}
-                      </a>
-                    )
-                  }
-
-                  return (
+                  const itemNode = item.href ? (
+                    <a
+                      className={`ui-side-menu__item${item.active ? ' ui-side-menu__item--active' : ''}`}
+                      href={item.href}
+                      aria-current={item.active ? 'page' : undefined}
+                      aria-disabled={item.disabled || undefined}
+                      onClick={(event) => {
+                        if (item.disabled) {
+                          event.preventDefault()
+                          return
+                        }
+                        select(item)
+                      }}
+                    >
+                      {content}
+                    </a>
+                  ) : (
                     <button
-                      key={item.label}
                       type="button"
-                      className="ui-side-menu__item"
+                      className={`ui-side-menu__item${item.active ? ' ui-side-menu__item--active' : ''}`}
+                      aria-current={item.active ? 'page' : undefined}
                       disabled={item.disabled}
                       onClick={() => select(item)}
                     >
                       {content}
                     </button>
+                  )
+
+                  return (
+                    <Fragment key={item.label}>
+                      {showGroup && (
+                        <div className="ui-side-menu__group">{item.group}</div>
+                      )}
+                      {itemNode}
+                    </Fragment>
                   )
                 })}
               </nav>

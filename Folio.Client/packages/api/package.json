@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.107.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
   }
 }
