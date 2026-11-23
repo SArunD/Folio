@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BooksRouteImport } from './routes/books'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as UserbooksRouteImport } from './routes/userbooks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UserbooksRoute = UserbooksRouteImport.update({
+  id: '/userbooks',
+  path: '/userbooks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/books': typeof BooksRoute
   '/login': typeof LoginRoute
+  '/userbooks': typeof UserbooksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/books': typeof BooksRoute
   '/login': typeof LoginRoute
+  '/userbooks': typeof UserbooksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/books': typeof BooksRoute
   '/login': typeof LoginRoute
+  '/userbooks': typeof UserbooksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books' | '/login'
+  fullPaths: '/' | '/books' | '/login' | '/userbooks'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books' | '/login'
-  id: '__root__' | '/' | '/books' | '/login'
+  to: '/' | '/books' | '/login' | '/userbooks'
+  id: '__root__' | '/' | '/books' | '/login' | '/userbooks'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BooksRoute: typeof BooksRoute
   LoginRoute: typeof LoginRoute
+  UserbooksRoute: typeof UserbooksRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/userbooks': {
+      id: '/userbooks'
+      path: '/userbooks'
+      fullPath: '/userbooks'
+      preLoaderRoute: typeof UserbooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BooksRoute: BooksRoute,
   LoginRoute: LoginRoute,
+  UserbooksRoute: UserbooksRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

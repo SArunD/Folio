@@ -365,15 +365,20 @@ function BookDialog({
   const footer =
     mode === 'view' ? (
       <>
-        <Button variant="secondary" icon="close" onClick={onClose}>
+        <Button key="close" variant="secondary" icon="close" onClick={onClose}>
           Close
         </Button>
         {canEdit && (
           <>
-            <Button variant="primary" icon="edit" onClick={() => setMode('edit')}>
+            <Button key="edit" variant="primary" icon="edit" onClick={() => setMode('edit')}>
               Edit
             </Button>
-            <Button variant="danger" icon="delete_outline" onClick={() => setMode('delete')}>
+            <Button
+              key="delete"
+              variant="danger"
+              icon="delete_outline"
+              onClick={() => setMode('delete')}
+            >
               Delete
             </Button>
           </>
@@ -381,15 +386,28 @@ function BookDialog({
       </>
     ) : (
       <>
-        <Button variant="secondary" icon="close" onClick={onClose} disabled={saving}>
+        <Button
+          key="cancel"
+          variant="secondary"
+          icon="close"
+          onClick={onClose}
+          disabled={saving}
+        >
           Cancel
         </Button>
         {mode === 'edit' ? (
-          <Button type="submit" form="book-edit-form" icon="save" disabled={saving}>
+          <Button
+            key="save"
+            type="submit"
+            form="book-edit-form"
+            icon="save"
+            disabled={saving}
+          >
             {saving ? 'Saving…' : 'Save'}
           </Button>
         ) : (
           <Button
+            key="confirm-delete"
             variant="danger"
             icon="delete"
             onClick={() => void submit(() => api.method.delete<void>(`/books/${book.id}`))}

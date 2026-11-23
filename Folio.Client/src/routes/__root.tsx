@@ -20,6 +20,13 @@ function RootLayout() {
       onClick: () => navigate({ to: '/' }),
     },
     {
+      label: 'My Books',
+      icon: 'bookmarks',
+      group: 'Personal',
+      active: pathname === '/userbooks',
+      onClick: () => navigate({ to: '/userbooks' }),
+    },
+    {
       label: 'Library',
       icon: 'menu_book',
       group: 'Discover',
