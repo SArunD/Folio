@@ -12,7 +12,7 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl'
+export type ModalSize = 'sm' | 'md' | 'md-wide' | 'lg' | 'xl'
 
 export interface ModalProps {
   open: boolean

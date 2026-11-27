@@ -11,3 +11,12 @@ export async function requireCurrentUser() {
   setCurrentUser(user)
   return { user }
 }
+
+export async function requireAdmin() {
+  const { user } = await requireCurrentUser()
+  if (user.role !== 'Admin') {
+    throw redirect({ to: '/' })
+  }
+
+  return { user }
+}

@@ -9,9 +9,11 @@ import {
   type ReactNode,
 } from 'react'
 import { IconButton } from '../components/IconButton'
+import { Pill } from '../components/Pill'
 import { cn } from '../lib/cn'
 
 export type DataGridAlign = 'left' | 'center' | 'right'
+export type DataGridDataType = 'text' | 'number' | 'date' | 'boolean'
 
 export interface DataGridAction<T> {
   /** Short id used by {@link DataGridProps.actionKeys}, e.g. "e", "^". */
@@ -31,6 +33,8 @@ export interface DataGridColumn<T> {
   cell?: (row: T) => ReactNode
   /** Raw value used for sorting, filtering and searching. Defaults to `row[key]`. */
   value?: (row: T) => unknown
+  /** Optional data type; `boolean` columns render as status pills by default. */
+  dataType?: DataGridDataType
   align?: DataGridAlign
   /** Width applied to header and body cells, e.g. "6rem" or "120px". */
   width?: string
@@ -51,6 +55,7 @@ export interface DataGridColumn<T> {
  * - `title*`           grow to fill remaining space (`*`)
  * - `pages:6rem>`      fixed width, right aligned (`>`)
  * - `status:40%^`      width, centered (`^`)
+ * - `is_active:boolean` boolean data type, rendered as a status pill
  *
  * Flags: `#` fit · `*` grow · `<` left · `^` center · `>` right.
  * Shorthand columns are sortable, filterable and searchable by default.
@@ -111,6 +116,7 @@ type SortState = { key: string; dir: 'asc' | 'desc' }
 
 const ACTIONS_KEY = '__actions'
 const SPEC_RE = /^([^:#*<>^]+?)(?::([^#*<>^]+))?([#*<>^]*)$/
+const DATA_TYPES = new Set<DataGridDataType>(['text', 'number', 'date', 'boolean'])
 
 const alignClass = {
   left: 'text-left',
@@ -130,12 +136,17 @@ function resolveColumn<T>(spec: DataGridColumnSpec<T>): ResolvedColumn<T> {
     return { fit: false, grow: false, auto: false, sortable: false, ...spec }
   }
 
-  const [, key, width, flags = ''] = spec.match(SPEC_RE) ?? [null, spec, undefined, '']
+  const [, key, widthOrType, flags = ''] = spec.match(SPEC_RE) ?? [null, spec, undefined, '']
+  const dataType =
+    widthOrType && DATA_TYPES.has(widthOrType as DataGridDataType)
+      ? (widthOrType as DataGridDataType)
+      : undefined
 
   return {
     key,
     header: humanize(key),
-    width,
+    width: dataType ? undefined : widthOrType,
+    dataType,
     align: flags.includes('>') ? 'right' : flags.includes('^') ? 'center' : 'left',
     sortable: true,
     filterable: true,
@@ -150,6 +161,14 @@ function columnText<T>(column: ResolvedColumn<T>, row: T): string {
   const value = column.value
     ? column.value(row)
     : (row as Record<string, unknown>)[column.key]
+
+  if (
+    value != null &&
+    (column.dataType === 'boolean' || typeof value === 'boolean')
+  ) {
+    return value === true || value === 'true' ? 'Active' : 'Inactive'
+  }
+
   return value == null ? '' : String(value)
 }
 
@@ -157,6 +176,29 @@ function columnRawValue<T>(column: ResolvedColumn<T>, row: T): unknown {
   return column.value
     ? column.value(row)
     : (row as Record<string, unknown>)[column.key]
+}
+
+function DefaultCell<T>({
+  column,
+  row,
+  terms,
+}: {
+  column: ResolvedColumn<T>
+  row: T
+  terms: readonly (string | null | undefined)[]
+}) {
+  const raw = columnRawValue(column, row)
+
+  if (column.dataType === 'boolean' || typeof raw === 'boolean') {
+    const active = raw === true || raw === 'true'
+    return (
+      <Pill tone={active ? 'success' : 'neutral'}>
+        {active ? 'Active' : 'Inactive'}
+      </Pill>
+    )
+  }
+
+  return <HighlightText text={columnText(column, row) || '—'} terms={terms} />
 }
 
 function compareValues(a: unknown, b: unknown) {
@@ -243,7 +285,7 @@ function ActionCell<T>({ row, actions }: { row: T; actions: readonly DataGridAct
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center justify-center gap-1">
       {visible.map((action) => {
         const label =
           typeof action.label === 'function' ? action.label(row) : action.label
@@ -385,6 +427,7 @@ export function DataGrid<T>({
       grow: false,
       auto: false,
       sortable: false,
+      align: 'center',
       className: 'whitespace-nowrap',
       headerClassName: 'w-px',
       cell: (row) => <ActionCell row={row} actions={visibleActions} />,
@@ -925,8 +968,9 @@ export function DataGrid<T>({
                     {column.cell ? (
                       column.cell(row)
                     ) : (
-                      <HighlightText
-                        text={columnText(column, row) || '—'}
+                      <DefaultCell
+                        column={column}
+                        row={row}
                         terms={[filters[column.key], highlightTerm, search]}
                       />
                     )}
@@ -1018,6 +1062,7 @@ export function DataGrid<T>({
                 variant="outline"
                 size="sm"
                 aria-label="Reset table"
+                className="hover:text-red-500"
                 onClick={resetGrid}
               >
                 <span className="material-icons">restart_alt</span>

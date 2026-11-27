@@ -19,6 +19,7 @@ export const Route = createFileRoute('/login')({
 interface LoginFormState {
   username: string
   password: string
+  remember: boolean
   error: string | null
   pending: boolean
   done: boolean
@@ -31,6 +32,7 @@ interface AuthResponse {
 const initial: LoginFormState = {
   username: '',
   password: '',
+  remember: false,
   error: null,
   pending: false,
   done: false,
@@ -87,6 +89,7 @@ function useLoginForm() {
 
   const setUsername = (username: string) => setState((s) => ({ ...s, username }))
   const setPassword = (password: string) => setState((s) => ({ ...s, password }))
+  const setRemember = (remember: boolean) => setState((s) => ({ ...s, remember }))
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -101,6 +104,7 @@ function useLoginForm() {
       await api.post<AuthResponse>('/auth/authenticate', {
         username: state.username.trim(),
         password: state.password,
+        rememberMe: state.remember,
       })
     } catch (error) {
       setState((s) => ({
@@ -116,12 +120,22 @@ function useLoginForm() {
     await navigate({ to: '/', replace: true })
   }
 
-  return { ...state, setUsername, setPassword, submit }
+  return { ...state, setUsername, setPassword, setRemember, submit }
 }
 
 function LoginForm() {
-  const { username, password, error, pending, done, setUsername, setPassword, submit } =
-    useLoginForm()
+  const {
+    username,
+    password,
+    remember,
+    error,
+    pending,
+    done,
+    setUsername,
+    setPassword,
+    setRemember,
+    submit,
+  } = useLoginForm()
 
   return (
     <Card className="w-full px-5 py-[22px] max-[520px]:px-[22px] max-[520px]:py-[28px]">
@@ -158,7 +172,13 @@ function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <Checkbox label="Remember me" name="remember" disabled={pending} />
+        <Checkbox
+          label="Remember me"
+          name="remember"
+          checked={remember}
+          disabled={pending}
+          onChange={(event) => setRemember(event.target.checked)}
+        />
 
         {error && <FormError>{error}</FormError>}
         {done && <FormSuccess>Signed In — Welcome to Folio!</FormSuccess>}

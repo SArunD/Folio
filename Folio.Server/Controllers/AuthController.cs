@@ -23,7 +23,7 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
         var response = await _tokenService.CreateTokenAsync(user);
         if (!Request.UsesCookieAuth()) return Ok(response);
 
-        Response.AppendAuthCookies(response);
+        Response.AppendAuthCookies(response, request.RememberMe);
         return Ok(response with { AccessToken = null, RefreshToken = null });
     }
 
@@ -47,8 +47,10 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
             var response = await _tokenService.RefreshTokenAsync(refreshToken);
             if (!useCookies) return Ok(response);
 
+            var rememberMe = Request.Cookies[AuthCookies.RememberMe] == "1";
             Response.AppendAuthCookies(
-                new AuthResponse(response.AccessToken, response.RefreshToken, response.ExpiresOn));
+                new AuthResponse(response.AccessToken, response.RefreshToken, response.ExpiresOn),
+                rememberMe);
             return Ok(response with { AccessToken = null, RefreshToken = null });
         }
         catch (Exception ex)
@@ -58,10 +60,14 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
     }
 
     [HttpPost("logout")]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
-        await _tokenService.RevokeTokenAsync(User.GetUserId());
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            await _tokenService.RevokeTokenAsync(User.GetUserId());
+        }
+
         Response.DeleteAuthCookies();
         return NoContent();
     }

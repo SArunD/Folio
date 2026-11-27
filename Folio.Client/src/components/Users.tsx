@@ -1,0 +1,597 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useStoredState } from '@sarund/api'
+import {
+  Button,
+  Card,
+  DataGrid,
+  Form,
+  FormError,
+  FormRow,
+  HighlightText,
+  Input,
+  Modal,
+  Pill,
+  Select,
+  type DataGridAction,
+  type DataGridColumnSpec,
+} from '@sarund/ui'
+import { api } from '../lib/api'
+import { useUser } from '../lib/auth'
+import type { UserAccount, UserRole } from '../lib/users'
+
+const roleOptions: { value: UserRole; label: string }[] = [
+  { value: 'User', label: 'User' },
+  { value: 'Admin', label: 'Admin' },
+]
+
+function formatDate(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
+}
+
+function initials(username: string) {
+  return username
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || '?'
+}
+
+function StatusCard({
+  icon,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon: string
+  title: string
+  description: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return (
+    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center in-data-[theme=light]:shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)]">
+      <span className="material-icons text-4xl text-(--ui-text-dim)" aria-hidden="true">
+        {icon}
+      </span>
+      <div>
+        <p className="m-0 text-sm font-medium">{title}</p>
+        <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{description}</p>
+      </div>
+      {actionLabel && onAction && (
+        <Button variant="secondary" size="sm" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      )}
+    </Card>
+  )
+}
+
+type DialogMode = 'edit' | 'delete'
+
+function UserDialog({
+  account,
+  initialMode,
+  isSelf,
+  onClose,
+  onSaved,
+}: {
+  account: UserAccount
+  initialMode: DialogMode
+  isSelf: boolean
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const mode = initialMode
+  const [username, setUsername] = useState(account.username)
+  const [email, setEmail] = useState(account.email)
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState<UserRole>(account.role)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(action: () => Promise<unknown>) {
+    setSaving(true)
+    setError(null)
+
+    try {
+      await action()
+      onSaved()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Something went wrong. Try again.')
+      setSaving(false)
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!username.trim() || !email.trim()) {
+      setError('Username and email are required.')
+      return
+    }
+
+    if (password && password.length < 8) {
+      setError('Password must be at least 8 characters.')
+      return
+    }
+
+    void submit(async () => {
+      await api.method.patch<UserAccount>(`/users/${account.id}`, {
+        username: username.trim(),
+        email: email.trim(),
+        ...(password ? { password } : {}),
+      })
+
+      if (role !== account.role) {
+        await api.method.patch<UserAccount>(`/users/${account.id}/role`, { role })
+      }
+    })
+  }
+
+  const footer =
+    mode === 'edit' ? (
+      <>
+        <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button key="save" type="submit" form="user-edit-form" icon="save" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={saving}>
+          Cancel
+        </Button>
+        <Button
+          key="delete"
+          variant="danger"
+          icon="delete"
+          disabled={saving}
+          onClick={() => void submit(() => api.method.delete<void>(`/users/${account.id}`))}
+        >
+          {saving ? 'Deleting…' : 'Delete User'}
+        </Button>
+      </>
+    )
+
+  return (
+    <Modal
+      open
+      size="md-wide"
+      title={mode === 'edit' ? `Edit "${account.username}"` : `Delete "${account.username}"`}
+      onClose={onClose}
+      footer={footer}
+    >
+      {mode === 'edit' ? (
+        <Form id="user-edit-form" onSubmit={save}>
+          <FormRow>
+            <Input
+              label="Username"
+              required
+              value={username}
+              disabled={saving}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+            <Input
+              label="Email"
+              type="email"
+              required
+              value={email}
+              disabled={saving}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </FormRow>
+          <Input
+            label="New password"
+            type="password"
+            hint="Leave blank to keep the current password."
+            autoComplete="new-password"
+            value={password}
+            disabled={saving}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <Select
+            label="Role"
+            value={role}
+            disabled={saving || isSelf}
+            hint={isSelf ? 'You cannot change your own role.' : undefined}
+            onChange={(event) => setRole(event.target.value as UserRole)}
+            options={roleOptions}
+          />
+          {error && <FormError>{error}</FormError>}
+        </Form>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="m-0 text-sm">
+            Delete <strong>{account.username}</strong>?
+          </p>
+          <p className="m-0 text-sm text-(--ui-text-dim)">
+            This permanently removes the account and its refresh token. This cannot be undone.
+          </p>
+          {error && <FormError>{error}</FormError>}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function AddUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState<UserRole>('User')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!username.trim() || !email.trim() || password.length < 8) {
+      setError('Username, email, and a password of at least 8 characters are required.')
+      return
+    }
+
+    setSaving(true)
+    setError(null)
+
+    try {
+      const created = await api.method.post<UserAccount>('/users', {
+        username: username.trim(),
+        email: email.trim(),
+        password,
+      })
+
+      if (role !== 'User') {
+        await api.method.patch<UserAccount>(`/users/${created.id}/role`, { role })
+      }
+
+      onSaved()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Something went wrong. Try again.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      open
+      size="md"
+      title="Add User"
+      description="Create a new Folio account."
+      onClose={onClose}
+      footer={
+        <>
+          <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button key="add" type="submit" form="add-user-form" icon="person_add" disabled={saving}>
+            {saving ? 'Adding…' : 'Add User'}
+          </Button>
+        </>
+      }
+    >
+      <Form id="add-user-form" onSubmit={save}>
+        <FormRow>
+          <Input
+            label="Username"
+            required
+            autoComplete="off"
+            value={username}
+            disabled={saving}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+          <Input
+            label="Email"
+            type="email"
+            required
+            autoComplete="off"
+            value={email}
+            disabled={saving}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </FormRow>
+        <Input
+          label="Password"
+          type="password"
+          required
+          autoComplete="new-password"
+          value={password}
+          disabled={saving}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <Select
+          label="Role"
+          value={role}
+          disabled={saving}
+          onChange={(event) => setRole(event.target.value as UserRole)}
+          options={roleOptions}
+        />
+        {error && <FormError>{error}</FormError>}
+      </Form>
+    </Modal>
+  )
+}
+
+export function Users() {
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all')
+  const [dialog, setDialog] = useState<{ account: UserAccount; mode: DialogMode } | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [pageSize, setPageSize] = useStoredState('folio-users-page-size', 10, {
+    storage: 'session',
+  })
+  const currentUser = useUser()
+  const users = useQuery(api.get<UserAccount[]>(['users'], '/users'))
+
+  const items = useMemo(() => {
+    const term = search.trim().toLowerCase()
+
+    return (users.data ?? []).filter(
+      (account) =>
+        (roleFilter === 'all' || account.role === roleFilter) &&
+        (!term ||
+          account.username.toLowerCase().includes(term) ||
+          account.email.toLowerCase().includes(term)),
+    )
+  }, [users.data, search, roleFilter])
+
+  const total = users.data?.length ?? 0
+  const hasFilters = search.trim().length > 0 || roleFilter !== 'all'
+  const adminCount = (users.data ?? []).filter((account) => account.role === 'Admin').length
+
+  const actions: DataGridAction<UserAccount>[] = [
+    {
+      key: 'e',
+      label: 'Edit',
+      icon: 'edit',
+      tone: 'accent',
+      onSelect: (account) => setDialog({ account, mode: 'edit' }),
+    },
+    {
+      key: 'd',
+      label: 'Delete',
+      icon: 'delete_outline',
+      tone: 'danger',
+      hidden: (account) => account.id === currentUser?.id,
+      onSelect: (account) => setDialog({ account, mode: 'delete' }),
+    },
+  ]
+
+  const columns = useMemo<DataGridColumnSpec<UserAccount>[]>(
+    () => [
+      {
+        key: 'user',
+        header: 'User',
+        value: (account) => `${account.username} ${account.email}`,
+        sortable: true,
+        filterable: true,
+        searchable: true,
+        cell: (account) => (
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-accent)/12 text-[11px] font-medium text-(--ui-accent)">
+              {initials(account.username)}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate font-medium">
+                <HighlightText text={account.username} terms={[search]} />
+                {account.id === currentUser?.id && (
+                  <span className="ml-1.5 text-[10px] uppercase tracking-widest text-(--ui-text-dim)">
+                    You
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-xs text-(--ui-text-dim)">
+                <HighlightText text={account.email} terms={[search]} />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        key: 'role',
+        header: 'Role',
+        value: (account) => account.role,
+        sortable: true,
+        filterable: true,
+        searchable: true,
+        width: '8rem',
+        cell: (account) => (
+          <Pill tone={account.role === 'Admin' ? 'accent' : 'neutral'}>
+            {account.role}
+          </Pill>
+        ),
+      },
+      {
+        key: 'createdAt',
+        header: 'Created',
+        value: (account) => account.createdAt,
+        sortable: true,
+        width: '10rem',
+        cell: (account) => formatDate(account.createdAt),
+      },
+    ],
+    [currentUser?.id, search],
+  )
+
+  const summary = () => {
+    if (users.isPending) return 'Loading users…'
+    if (total === 0) return 'No users found.'
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'user' : 'users'}`
+    return `${total} ${total === 1 ? 'user' : 'users'} · ${adminCount} ${adminCount === 1 ? 'admin' : 'admins'}`
+  }
+
+  return (
+    <main className="w-full">
+      <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="m-0 [font-family:var(--ui-font-signature)] text-3xl font-normal">
+              Users
+            </h1>
+            <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
+          </div>
+
+          <Button icon="person_add" size="sm" onClick={() => setAdding(true)}>
+            Add User
+          </Button>
+        </header>
+
+        <section
+          className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          aria-label="Filter users"
+        >
+          <div className="relative w-full sm:max-w-xs">
+            <Input
+              type="text"
+              size="sm"
+              aria-label="Search users"
+              placeholder="Search username or email…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="w-full"
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
+                className="absolute top-1/2 right-2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+              >
+                <span
+                  className="material-icons"
+                  style={{ fontSize: '1.1rem', lineHeight: 1, display: 'block' }}
+                >
+                  close
+                </span>
+              </button>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-(--ui-text-dim)">
+            <span className="uppercase tracking-widest">Role</span>
+            <span className="relative inline-flex items-center">
+              <select
+                value={roleFilter}
+                onChange={(event) => setRoleFilter(event.target.value as 'all' | UserRole)}
+                className="h-9 w-full max-w-55 cursor-pointer appearance-none rounded-(--ui-radius) border border-(--ui-border) bg-black/20 py-0 pl-3 pr-9 text-sm text-(--ui-text) outline-none transition-colors focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] in-data-[theme=light]:bg-white/90"
+              >
+                <option
+                  value="all"
+                  className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
+                >
+                  All Roles
+                </option>
+                {roleOptions.map((option) => (
+                  <option
+                    key={option.value}
+                    value={option.value}
+                    className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span
+                className="material-icons pointer-events-none absolute right-2 text-[18px] text-(--ui-text-dim)"
+                aria-hidden="true"
+              >
+                expand_more
+              </span>
+            </span>
+          </label>
+        </section>
+
+        {users.isPending ? (
+          <div className="flex flex-col gap-2">
+            <p className="sr-only" role="status">
+              Loading users…
+            </p>
+            {Array.from({ length: 6 }, (_, index) => (
+              <div
+                key={index}
+                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 motion-reduce:animate-none in-data-[theme=light]:bg-zinc-900/4"
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+        ) : users.isError ? (
+          <StatusCard
+            icon="cloud_off"
+            title="Could not load users"
+            description={
+              users.error instanceof Error ? users.error.message : 'Try again in a moment.'
+            }
+            actionLabel="Try again"
+            onAction={() => void users.refetch()}
+          />
+        ) : items.length === 0 ? (
+          <StatusCard
+            icon={total > 0 ? 'search_off' : 'group'}
+            title={total > 0 ? 'No users match your filters' : 'No users found'}
+            description={
+              total > 0 ? 'Try a different search or role.' : 'Create the first user account.'
+            }
+            actionLabel={total > 0 ? 'Clear Filters' : 'Add User'}
+            onAction={
+              total > 0
+                ? () => {
+                    setSearch('')
+                    setRoleFilter('all')
+                  }
+                : () => setAdding(true)
+            }
+          />
+        ) : (
+          <DataGrid
+            caption="Folio users"
+            columns={columns}
+            rows={items}
+            getRowKey={(account) => account.id}
+            rowLabel={(account) => `Edit ${account.username}`}
+            onRowActivate={(account) => setDialog({ account, mode: 'edit' })}
+            actions={actions}
+            actionKeys="ed"
+            reorderable
+            resizable
+            pagination
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+            highlightTerm={search}
+          />
+        )}
+      </div>
+
+      {dialog && (
+        <UserDialog
+          key={`${dialog.account.id}-${dialog.mode}`}
+          account={dialog.account}
+          initialMode={dialog.mode}
+          isSelf={dialog.account.id === currentUser?.id}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null)
+            void api.invalidate(['users'])
+            void api.invalidate(['userbooks'])
+            void api.invalidate(['refresh-tokens'])
+          }}
+        />
+      )}
+
+      {adding && (
+        <AddUserDialog
+          onClose={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false)
+            void api.invalidate(['users'])
+          }}
+        />
+      )}
+    </main>
+  )
+}

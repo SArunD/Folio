@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
-  Badge,
   Button,
   Card,
   DataGrid,
@@ -13,6 +12,7 @@ import {
   IconButton,
   Input,
   Modal,
+  Pill,
   Select,
   Textarea,
   ToggleBar,
@@ -59,19 +59,25 @@ function useViewMode(storageKey: string) {
 /* ── Status ──────────────────────────────────────────────────────────────── */
 
 const statusMeta = {
-  WantToRead: { tone: 'info', icon: 'bookmark_border', bar: 'bg-sky-500' },
-  Reading: { tone: 'warning', icon: 'auto_stories', bar: 'bg-amber-500' },
-  Completed: { tone: 'success', icon: 'check_circle', bar: 'bg-emerald-500' },
-  Dropped: { tone: 'danger', icon: 'remove_circle_outline', bar: 'bg-rose-500' },
+  WantToRead: { tone: 'info', bar: 'bg-sky-500' },
+  Reading: { tone: 'warning', bar: 'bg-amber-500' },
+  Completed: { tone: 'success', bar: 'bg-emerald-500' },
+  Dropped: { tone: 'danger', bar: 'bg-rose-500' },
 } as const
 
-function StatusBadge({ status }: { status: UserBookStatus }) {
+function StatusBadge({
+  status,
+  className,
+}: {
+  status: UserBookStatus
+  className?: string
+}) {
   const meta = statusMeta[status]
 
   return (
-    <Badge tone={meta.tone} icon={meta.icon}>
+    <Pill tone={meta.tone} className={className}>
       {userBookStatusLabels[status]}
-    </Badge>
+    </Pill>
   )
 }
 
@@ -247,10 +253,6 @@ function UserBookCard({
       <div className="relative aspect-[5/6] overflow-hidden bg-white/4 [[data-theme=light]_&]:bg-zinc-900/4">
         <BookCover book={book} />
 
-        <div className="absolute top-1.5 left-1.5 z-10">
-          <StatusBadge status={userBook.status} />
-        </div>
-
         <div
           data-card-action
           className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 rounded-full border border-white/12 bg-black/45 p-0.5 backdrop-blur-sm [[data-theme=light]_&]:border-black/8 [[data-theme=light]_&]:bg-white/80"
@@ -287,6 +289,7 @@ function UserBookCard({
         <p className="m-0 truncate text-[11px] text-(--ui-text-dim)">
           <HighlightText text={book.author ?? 'Unknown author'} terms={[search]} />
         </p>
+        <StatusBadge status={userBook.status} className="mt-0.5 self-start" />
         <div className="mt-auto flex flex-col gap-1.5 pt-2">
           <Progress userBook={userBook} />
           <div className="flex items-center justify-between gap-2 text-[10px] text-(--ui-text-dim)">

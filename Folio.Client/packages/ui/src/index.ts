@@ -4,6 +4,7 @@ export * from './components/Checkbox';
 export * from './components/IconButton';
 export * from './components/Input';
 export * from './components/Label';
+export * from './components/Pill';
 export * from './components/Select';
 export * from './components/SideMenu';
 export * from './components/Spinner';

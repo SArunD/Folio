@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { IconButton, SideMenu, useTheme, type SideMenuItem } from '@sarund/ui'
 import { api } from '../lib/api'
-import { setCurrentUser, useCurrentUser } from '../lib/auth'
+import { setCurrentUser, useUser } from '../lib/auth'
 import { SquareLibraryIcon } from './SquareLibraryIcon'
 
 export interface HeaderProps {
@@ -11,7 +11,7 @@ export interface HeaderProps {
 
 export function Header({ menuItems }: HeaderProps) {
   const { theme, toggle } = useTheme()
-  const currentUser = useCurrentUser()
+  const currentUser = useUser()
   const navigate = useNavigate()
   const [loggingOut, setLoggingOut] = useState(false)
   const next = theme === 'dark' ? 'Light' : 'Dark'

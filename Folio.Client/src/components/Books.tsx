@@ -21,7 +21,7 @@ import {
   type DataGridColumnSpec,
 } from '@sarund/ui'
 import { api } from '../lib/api'
-import { useCurrentUser } from '../lib/auth'
+import { useUser } from '../lib/auth'
 import { coverUrl, type Book } from '../lib/books'
 
 /* ── View preference ─────────────────────────────────────────────────────── */
@@ -554,7 +554,7 @@ export function Books() {
   const [pageSize, setPageSize] = useStoredState('folio-books-page-size', 10, {
     storage: 'session',
   })
-  const user = useCurrentUser()
+  const user = useUser()
   const canEdit = user?.role === 'Admin'
   const books = useQuery(api.get<Book[]>(['books'], '/books'))
 

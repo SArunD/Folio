@@ -10,18 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BooksRouteImport } from './routes/books'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as UserbooksRouteImport } from './routes/userbooks'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminRefreshTokensRouteImport } from './routes/admin/refresh-tokens'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as DiscoverIndexRouteImport } from './routes/discover/index'
+import { Route as DiscoverBooksRouteImport } from './routes/discover/books'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BooksRoute = BooksRouteImport.update({
-  id: '/books',
-  path: '/books',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -34,39 +33,105 @@ const UserbooksRoute = UserbooksRouteImport.update({
   path: '/userbooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRefreshTokensRoute = AdminRefreshTokensRouteImport.update({
+  id: '/admin/refresh-tokens',
+  path: '/admin/refresh-tokens',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverIndexRoute = DiscoverIndexRouteImport.update({
+  id: '/discover/',
+  path: '/discover/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverBooksRoute = DiscoverBooksRouteImport.update({
+  id: '/discover/books',
+  path: '/discover/books',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/books': typeof BooksRoute
   '/login': typeof LoginRoute
   '/userbooks': typeof UserbooksRoute
+  '/admin/refresh-tokens': typeof AdminRefreshTokensRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/discover/books': typeof DiscoverBooksRoute
+  '/admin/': typeof AdminIndexRoute
+  '/discover/': typeof DiscoverIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/books': typeof BooksRoute
   '/login': typeof LoginRoute
   '/userbooks': typeof UserbooksRoute
+  '/admin/refresh-tokens': typeof AdminRefreshTokensRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/discover/books': typeof DiscoverBooksRoute
+  '/admin': typeof AdminIndexRoute
+  '/discover': typeof DiscoverIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/books': typeof BooksRoute
   '/login': typeof LoginRoute
   '/userbooks': typeof UserbooksRoute
+  '/admin/refresh-tokens': typeof AdminRefreshTokensRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/discover/books': typeof DiscoverBooksRoute
+  '/admin/': typeof AdminIndexRoute
+  '/discover/': typeof DiscoverIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books' | '/login' | '/userbooks'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/userbooks'
+    | '/admin/refresh-tokens'
+    | '/admin/users'
+    | '/discover/books'
+    | '/admin/'
+    | '/discover/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books' | '/login' | '/userbooks'
-  id: '__root__' | '/' | '/books' | '/login' | '/userbooks'
+  to:
+    | '/'
+    | '/login'
+    | '/userbooks'
+    | '/admin/refresh-tokens'
+    | '/admin/users'
+    | '/discover/books'
+    | '/admin'
+    | '/discover'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/userbooks'
+    | '/admin/refresh-tokens'
+    | '/admin/users'
+    | '/discover/books'
+    | '/admin/'
+    | '/discover/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BooksRoute: typeof BooksRoute
   LoginRoute: typeof LoginRoute
   UserbooksRoute: typeof UserbooksRoute
+  AdminRefreshTokensRoute: typeof AdminRefreshTokensRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  DiscoverBooksRoute: typeof DiscoverBooksRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  DiscoverIndexRoute: typeof DiscoverIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -76,13 +141,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/books': {
-      id: '/books'
-      path: '/books'
-      fullPath: '/books'
-      preLoaderRoute: typeof BooksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -99,14 +157,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UserbooksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/refresh-tokens': {
+      id: '/admin/refresh-tokens'
+      path: '/admin/refresh-tokens'
+      fullPath: '/admin/refresh-tokens'
+      preLoaderRoute: typeof AdminRefreshTokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover/': {
+      id: '/discover/'
+      path: '/discover'
+      fullPath: '/discover/'
+      preLoaderRoute: typeof DiscoverIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discover/books': {
+      id: '/discover/books'
+      path: '/discover/books'
+      fullPath: '/discover/books'
+      preLoaderRoute: typeof DiscoverBooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BooksRoute: BooksRoute,
   LoginRoute: LoginRoute,
   UserbooksRoute: UserbooksRoute,
+  AdminRefreshTokensRoute: AdminRefreshTokensRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  DiscoverBooksRoute: DiscoverBooksRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  DiscoverIndexRoute: DiscoverIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

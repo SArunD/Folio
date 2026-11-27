@@ -23,13 +23,16 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-export function useCurrentUser() {
+export function useUser() {
   return useSyncExternalStore(
     subscribe,
     () => currentUser,
     () => null,
   )
 }
+
+/** @deprecated Use {@link useUser} instead. */
+export const useCurrentUser = useUser
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   try {

@@ -5,7 +5,8 @@ namespace Folio.Server.DTOs;
 
 public sealed record AuthRequest(
     [Required] string Username,
-    [Required] string Password);
+    [Required] string Password,
+    bool RememberMe = false);
 
 public sealed record AuthResponse(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AccessToken,

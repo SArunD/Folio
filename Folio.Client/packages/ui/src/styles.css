@@ -395,6 +395,10 @@ textarea {
   max-width: 420px;
 }
 
+.ui-modal__panel[data-size='md-wide'] {
+  max-width: 760px;
+}
+
 .ui-modal__panel[data-size='lg'] {
   max-width: 920px;
 }
@@ -437,6 +441,7 @@ textarea {
 
 .ui-modal__body {
   padding: 18px 20px;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
