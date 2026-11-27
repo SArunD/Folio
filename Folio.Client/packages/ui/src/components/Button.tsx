@@ -6,27 +6,27 @@ import { cn } from '../lib/cn'
 const buttonCVA = cva(
   [
     'ui-btn relative',
-    'inline-flex items-center justify-center gap-1.5 font-sans font-medium leading-none',
-    'tracking-wide border border-transparent rounded-[var(--ui-radius)] cursor-pointer select-none',
+    `inline-flex items-center justify-center gap-1.5 font-sans leading-none font-medium`,
+    `cursor-pointer rounded-(--ui-radius) border border-transparent tracking-wide select-none`,
     'transition-colors duration-150 ease-out',
-    'disabled:opacity-55 disabled:cursor-not-allowed active:not-disabled:translate-y-[1px]',
+    `active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-55`,
   ],
   {
     variants: {
       variant: {
         primary: [
-          'text-white bg-[#2563eb] shadow-[0_10px_30px_-14px_rgba(37,99,235,0.6)] hover:bg-[var(--ui-primary-bg-hover)]',
+          `bg-[#2563eb] text-white shadow-[0_10px_30px_-14px_rgba(37,99,235,0.6)] hover:bg-(--ui-primary-bg-hover)`,
         ],
         secondary: [
-          'text-[var(--ui-text)] bg-white/6 border-[var(--ui-border)] hover:bg-white/11',
-          '[[data-theme=light]_&]:bg-zinc-900/[0.05] [[data-theme=light]_&]:hover:bg-zinc-900/[0.1]',
+          `border-(--ui-border) bg-white/6 text-(--ui-text) hover:bg-white/11`,
+          `in-data-[theme=light]:bg-zinc-900/5 in-data-[theme=light]:hover:bg-zinc-900/10`,
         ],
         ghost: [
-          'text-[var(--ui-text-dim)] bg-transparent hover:text-[var(--ui-text)] hover:bg-white/6',
-          '[[data-theme=light]_&]:hover:bg-zinc-900/6',
+          `bg-transparent text-(--ui-text-dim) hover:bg-white/6 hover:text-(--ui-text)`,
+          'in-data-[theme=light]:hover:bg-zinc-900/6',
         ],
         danger: [
-          'text-white bg-red-600 shadow-[0_10px_30px_-14px_rgba(220,38,38,0.55)] hover:bg-red-700',
+          `bg-red-600 text-white shadow-[0_10px_30px_-14px_rgba(220,38,38,0.55)] hover:bg-red-700`,
         ],
       },
       size: {

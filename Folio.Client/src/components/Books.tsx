@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
-  Badge,
   Button,
   Card,
   DataGrid,
@@ -13,6 +12,7 @@ import {
   IconButton,
   Input,
   Modal,
+  Pill,
   Textarea,
   ToggleBar,
   ToggleBarItem,
@@ -60,7 +60,7 @@ function BookCover({ book, className }: { book: Book; className?: string }) {
         src={cover}
         alt=""
         loading="lazy"
-        className={cn('h-full w-full object-cover', className)}
+        className={cn('size-full object-cover', className)}
       />
     )
   }
@@ -76,7 +76,7 @@ function BookCover({ book, className }: { book: Book; className?: string }) {
   return (
     <div
       className={cn(
-        'flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,rgba(96,165,250,0.24),rgba(37,99,235,0.08)_55%,rgba(15,23,42,0.5))]',
+        `flex size-full items-center justify-center bg-[linear-gradient(145deg,rgba(96,165,250,0.24),rgba(37,99,235,0.08)_55%,rgba(15,23,42,0.5))]`,
         className,
       )}
       aria-hidden="true"
@@ -112,19 +112,19 @@ function colorFor(topic: string) {
   return topicPalette[Math.abs(hash) % topicPalette.length]
 }
 
-function TopicBadges({ topics, max }: { topics: string[]; max?: number }) {
+function TopicPills({ topics, max }: { topics: string[]; max?: number }) {
   const limit = max ?? topics.length
 
   return (
     <div className="flex flex-wrap gap-1">
       {topics.slice(0, limit).map((topic) => (
-        <Badge
+        <Pill
           key={topic}
           title={topic}
           className={cn('max-w-40 truncate', colorFor(topic))}
         >
           {topic}
-        </Badge>
+        </Pill>
       ))}
       {topics.length > limit && (
         <span className="px-1 text-[11px] text-(--ui-text-dim)">
@@ -151,7 +151,7 @@ function StatusCard({
   onAction?: () => void
 }) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center [[data-theme=light]_&]:shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)]">
+    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center in-data-[theme=light]:shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)]">
       <span className="material-icons text-4xl text-(--ui-text-dim)" aria-hidden="true">
         {icon}
       </span>
@@ -187,7 +187,7 @@ function BookCard({
 }) {
   return (
     <Card
-      className="flex h-full cursor-pointer flex-col overflow-hidden p-0 shadow-none transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgba(255,255,255,0.14)] motion-reduce:hover:translate-y-0 [[data-theme=light]_&]:hover:shadow-[0_12px_26px_-20px_rgba(15,23,42,0.4)]"
+      className="flex h-full cursor-pointer flex-col overflow-hidden p-0 shadow-none transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgba(255,255,255,0.14)] in-data-[theme=light]:hover:shadow-[0_12px_26px_-20px_rgba(15,23,42,0.4)] motion-reduce:hover:translate-y-0"
       role="button"
       tabIndex={0}
       aria-label={`View ${book.title}`}
@@ -203,13 +203,13 @@ function BookCard({
         }
       }}
     >
-      <div className="relative aspect-[5/6] overflow-hidden bg-white/4 [[data-theme=light]_&]:bg-zinc-900/4">
+      <div className="relative aspect-5/6 overflow-hidden bg-white/4 in-data-[theme=light]:bg-zinc-900/4">
         <BookCover book={book} />
 
         {canEdit && (
           <div
             data-card-action
-            className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 rounded-full border border-white/12 bg-black/45 p-0.5 backdrop-blur-sm [[data-theme=light]_&]:border-black/8 [[data-theme=light]_&]:bg-white/80"
+            className="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5 rounded-full border border-white/12 bg-black/45 p-0.5 backdrop-blur-sm in-data-[theme=light]:border-black/8 in-data-[theme=light]:bg-white/80"
           >
             <IconButton
               size="sm"
@@ -238,13 +238,13 @@ function BookCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <h2 className="m-0 line-clamp-2 text-[13px] font-medium leading-snug">
+        <h2 className="m-0 line-clamp-2 text-[13px] leading-snug font-medium">
           <HighlightText text={book.title} terms={[search]} />
         </h2>
         <p className="m-0 truncate text-[11px] text-(--ui-text-dim)">
           <HighlightText text={book.author ?? 'Unknown author'} terms={[search]} />
         </p>
-        {book.topics.length > 0 && <TopicBadges topics={book.topics} max={2} />}
+        {book.topics.length > 0 && <TopicPills topics={book.topics} max={2} />}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[10px] text-(--ui-text-dim)">
           <span>{book.publishedYear ?? 'Year unknown'}</span>
           <span>{book.pageCount > 0 ? `${book.pageCount} pages` : 'Pages unknown'}</span>
@@ -424,7 +424,7 @@ function BookDialog({
     { label: 'Published', value: book.publishedYear ?? '—' },
     {
       label: 'Book ID',
-      value: <span className="break-all font-mono text-xs">{book.id}</span>,
+      value: <span className="font-mono text-xs break-all">{book.id}</span>,
     },
     {
       label: 'Thumbnail',
@@ -459,22 +459,22 @@ function BookDialog({
     >
       {mode === 'view' && (
         <div className="grid gap-5 sm:grid-cols-[140px_1fr]">
-          <div className="aspect-[3/4] overflow-hidden rounded-[var(--ui-radius)] border border-(--ui-border) bg-white/4 [[data-theme=light]_&]:bg-zinc-900/4">
+          <div className="aspect-3/4 overflow-hidden rounded-(--ui-radius) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4">
             <BookCover book={book} />
           </div>
 
           <div className="flex min-w-0 flex-col gap-4">
             <div>
-              <h3 className="m-0 text-lg font-medium leading-snug">{book.title}</h3>
+              <h3 className="m-0 text-lg/snug font-medium">{book.title}</h3>
               <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">
                 {book.author ?? 'Unknown author'}
               </p>
             </div>
 
-            {book.topics.length > 0 && <TopicBadges topics={book.topics} />}
+            {book.topics.length > 0 && <TopicPills topics={book.topics} />}
 
             {book.description && (
-              <p className="m-0 text-sm leading-relaxed text-(--ui-text-dim)">
+              <p className="m-0 text-sm/relaxed text-(--ui-text-dim)">
                 {book.description}
               </p>
             )}
@@ -482,7 +482,7 @@ function BookDialog({
             <dl className="m-0 grid grid-cols-2 gap-3">
               {details.map(({ label, value }) => (
                 <div key={label}>
-                  <dt className="text-[11px] uppercase tracking-widest text-(--ui-text-dim)">
+                  <dt className="text-[11px] tracking-widest text-(--ui-text-dim) uppercase">
                     {label}
                   </dt>
                   <dd className="m-0 mt-0.5 text-sm">{value}</dd>
@@ -536,7 +536,7 @@ function LoadingState() {
       {Array.from({ length: 10 }, (_, index) => (
         <div
           key={index}
-          className="h-[300px] animate-pulse rounded-[var(--ui-radius-lg)] border border-(--ui-border) bg-white/4 motion-reduce:animate-none [[data-theme=light]_&]:bg-zinc-900/4"
+          className="h-75 animate-pulse rounded-(--ui-radius-lg) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
           aria-hidden="true"
         />
       ))}
@@ -613,7 +613,7 @@ export function Books() {
         searchable: true,
         cell: (book) => (
           <div className="flex items-center gap-3">
-            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-(--ui-border) bg-white/4 [[data-theme=light]_&]:bg-zinc-900/4">
+            <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4">
               <BookCover book={book} />
             </div>
             <div className="min-w-0">
@@ -638,7 +638,7 @@ export function Books() {
         padding: 'px-4 py-2',
         cell: (book) =>
           book.topics.length > 0 ? (
-            <TopicBadges topics={book.topics} max={2} />
+            <TopicPills topics={book.topics} max={2} />
           ) : (
             <span className="text-(--ui-text-dim)">—</span>
           ),
@@ -705,7 +705,7 @@ export function Books() {
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setSearch('')}
-                className="absolute top-1/2 right-2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+                className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
               >
                 <span
                   className="material-icons"
@@ -718,18 +718,18 @@ export function Books() {
           </div>
 
           <label className="flex items-center gap-2 text-xs text-(--ui-text-dim)">
-            <span className="uppercase tracking-widest">Topic</span>
+            <span className="tracking-widest uppercase">Topic</span>
             <span className="relative inline-flex items-center">
               <select
                 value={topicFilter}
                 onChange={(event) => setTopicFilter(event.target.value)}
-                className="h-9 w-full max-w-[220px] cursor-pointer appearance-none rounded-[var(--ui-radius)] border border-(--ui-border) bg-black/20 py-0 pl-3 pr-9 text-sm text-(--ui-text) outline-none transition-colors focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] [[data-theme=light]_&]:bg-white/90"
+                className="h-9 w-full max-w-55 cursor-pointer appearance-none rounded-(--ui-radius) border border-(--ui-border) bg-black/20 py-0 pr-9 pl-3 text-sm text-(--ui-text) transition-colors outline-none focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] in-data-[theme=light]:bg-white/90"
               >
                 {['all', ...topics].map((topic) => (
                   <option
                     key={topic}
                     value={topic}
-                    className="bg-[#1d2026] text-[#e5e7eb] [[data-theme=light]_&]:bg-[#f4f6f8] [[data-theme=light]_&]:text-[#0f172a]"
+                    className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
                   >
                     {topic === 'all' ? 'All Topics' : topic}
                   </option>

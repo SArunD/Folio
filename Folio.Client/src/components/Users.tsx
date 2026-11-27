@@ -374,14 +374,14 @@ export function Users() {
         searchable: true,
         cell: (account) => (
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-accent)/12 text-[11px] font-medium text-(--ui-accent)">
+            <span className="flex size-8 flex-none items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-accent)/12 text-[11px] font-medium text-(--ui-accent)">
               {initials(account.username)}
             </span>
             <div className="min-w-0">
               <div className="truncate font-medium">
                 <HighlightText text={account.username} terms={[search]} />
                 {account.id === currentUser?.id && (
-                  <span className="ml-1.5 text-[10px] uppercase tracking-widest text-(--ui-text-dim)">
+                  <span className="ml-1.5 text-[10px] tracking-widest text-(--ui-text-dim) uppercase">
                     You
                   </span>
                 )}
@@ -461,7 +461,7 @@ export function Users() {
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setSearch('')}
-                className="absolute top-1/2 right-2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+                className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
               >
                 <span
                   className="material-icons"
@@ -474,12 +474,12 @@ export function Users() {
           </div>
 
           <label className="flex items-center gap-2 text-xs text-(--ui-text-dim)">
-            <span className="uppercase tracking-widest">Role</span>
+            <span className="tracking-widest uppercase">Role</span>
             <span className="relative inline-flex items-center">
               <select
                 value={roleFilter}
                 onChange={(event) => setRoleFilter(event.target.value as 'all' | UserRole)}
-                className="h-9 w-full max-w-55 cursor-pointer appearance-none rounded-(--ui-radius) border border-(--ui-border) bg-black/20 py-0 pl-3 pr-9 text-sm text-(--ui-text) outline-none transition-colors focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] in-data-[theme=light]:bg-white/90"
+                className="h-9 w-full max-w-55 cursor-pointer appearance-none rounded-(--ui-radius) border border-(--ui-border) bg-black/20 py-0 pr-9 pl-3 text-sm text-(--ui-text) transition-colors outline-none focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] in-data-[theme=light]:bg-white/90"
               >
                 <option
                   value="all"
@@ -515,7 +515,7 @@ export function Users() {
             {Array.from({ length: 6 }, (_, index) => (
               <div
                 key={index}
-                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 motion-reduce:animate-none in-data-[theme=light]:bg-zinc-900/4"
+                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
                 aria-hidden="true"
               />
             ))}

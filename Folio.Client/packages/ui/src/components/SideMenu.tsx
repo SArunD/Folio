@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { AnimationEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { IconButton } from './IconButton'
+import { cn } from '../lib/cn'
 
 const CLOSE_FALLBACK_MS = 300
 
@@ -103,7 +104,9 @@ export function SideMenu({
 
       {(open || closing) &&
         createPortal(
-          <div className={`ui-side-menu${closing ? ' ui-side-menu--closing' : ''}`}>
+          <div className={`
+            ui-side-menu${closing ? ' ui-side-menu--closing' : ''}
+          `}>
             <div
               className="ui-side-menu__backdrop"
               onClick={requestClose}
@@ -148,7 +151,10 @@ export function SideMenu({
 
                   const itemNode = item.href ? (
                     <a
-                      className={`ui-side-menu__item${item.active ? ' ui-side-menu__item--active' : ''}`}
+                      className={cn(
+                        'ui-side-menu__item',
+                        item.active && 'ui-side-menu__item--active',
+                      )}
                       href={item.href}
                       aria-current={item.active ? 'page' : undefined}
                       aria-disabled={item.disabled || undefined}
@@ -165,7 +171,10 @@ export function SideMenu({
                   ) : (
                     <button
                       type="button"
-                      className={`ui-side-menu__item${item.active ? ' ui-side-menu__item--active' : ''}`}
+                      className={cn(
+                        'ui-side-menu__item',
+                        item.active && 'ui-side-menu__item--active',
+                      )}
                       aria-current={item.active ? 'page' : undefined}
                       disabled={item.disabled}
                       onClick={() => select(item)}

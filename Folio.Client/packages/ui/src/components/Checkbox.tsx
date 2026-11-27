@@ -32,7 +32,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="mt-px size-[15px] flex-none cursor-pointer accent-(--ui-accent) disabled:cursor-not-allowed"
+          className="mt-px size-3.75 flex-none cursor-pointer accent-(--ui-accent) disabled:cursor-not-allowed"
           {...rest}
         />
         <span className="flex flex-col gap-0.5">

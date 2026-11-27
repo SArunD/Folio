@@ -48,7 +48,7 @@ function StatusCard({
   onAction?: () => void
 }) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center [[data-theme=light]_&]:shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)]">
+    <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center in-data-[theme=light]:shadow-[0_10px_30px_-24px_rgba(15,23,42,0.18)]">
       <span className="material-icons text-4xl text-(--ui-text-dim)" aria-hidden="true">
         {icon}
       </span>
@@ -225,7 +225,7 @@ export function RefreshTokens() {
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setSearch('')}
-                className="absolute top-1/2 right-2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+                className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
               >
                 <span
                   className="material-icons"
@@ -238,18 +238,18 @@ export function RefreshTokens() {
           </div>
 
           <label className="flex items-center gap-2 text-xs text-(--ui-text-dim)">
-            <span className="uppercase tracking-widest">State</span>
+            <span className="tracking-widest uppercase">State</span>
             <span className="relative inline-flex items-center">
               <select
                 value={stateFilter}
                 onChange={(event) =>
                   setStateFilter(event.target.value as 'all' | RefreshTokenState)
                 }
-                className="h-9 w-full max-w-[220px] cursor-pointer appearance-none rounded-[var(--ui-radius)] border border-(--ui-border) bg-black/20 py-0 pl-3 pr-9 text-sm text-(--ui-text) outline-none transition-colors focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] [[data-theme=light]_&]:bg-white/90"
+                className="h-9 w-full max-w-55 cursor-pointer appearance-none rounded-(--ui-radius) border border-(--ui-border) bg-black/20 py-0 pr-9 pl-3 text-sm text-(--ui-text) transition-colors outline-none focus:border-zinc-400 focus:shadow-[0_0_0_3px_rgba(96,165,250,0.35)] in-data-[theme=light]:bg-white/90"
               >
                 <option
                   value="all"
-                  className="bg-[#1d2026] text-[#e5e7eb] [[data-theme=light]_&]:bg-[#f4f6f8] [[data-theme=light]_&]:text-[#0f172a]"
+                  className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
                 >
                   All States
                 </option>
@@ -257,7 +257,7 @@ export function RefreshTokens() {
                   <option
                     key={state}
                     value={state}
-                    className="bg-[#1d2026] text-[#e5e7eb] [[data-theme=light]_&]:bg-[#f4f6f8] [[data-theme=light]_&]:text-[#0f172a]"
+                    className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
                   >
                     {state}
                   </option>
@@ -281,7 +281,7 @@ export function RefreshTokens() {
             {Array.from({ length: 6 }, (_, index) => (
               <div
                 key={index}
-                className="h-14 animate-pulse rounded-[var(--ui-radius)] border border-(--ui-border) bg-white/4 motion-reduce:animate-none [[data-theme=light]_&]:bg-zinc-900/4"
+                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
                 aria-hidden="true"
               />
             ))}

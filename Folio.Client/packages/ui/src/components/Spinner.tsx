@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../lib/cn'
 
 const spinnerCVA = cva(
-  'inline-block flex-none animate-spin rounded-full border-current border-t-transparent motion-reduce:animate-none',
+  `inline-block flex-none animate-spin rounded-full border-current border-t-transparent motion-reduce:animate-none`,
   {
     variants: {
       size: {

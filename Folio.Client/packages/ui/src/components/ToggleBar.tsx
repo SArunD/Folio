@@ -15,7 +15,7 @@ export function ToggleBar({ label, children, className }: ToggleBarProps) {
       role="group"
       aria-label={label}
       className={cn(
-        'flex items-center gap-1 self-start rounded-full border border-(--ui-border) bg-white/4 p-1 in-data-[theme=light]:bg-zinc-900/4 sm:self-auto',
+        `flex items-center gap-1 self-start rounded-full border border-(--ui-border) bg-white/4 p-1 in-data-[theme=light]:bg-zinc-900/4 sm:self-auto`,
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function ToggleBarItem({ active, className, ...rest }: ToggleBarItemProps
       {...rest}
       aria-pressed={active}
       className={cn(
-        active && 'bg-white/12 text-(--ui-text) in-data-[theme=light]:bg-zinc-900/12',
+        active && `bg-white/12 text-(--ui-text) in-data-[theme=light]:bg-zinc-900/12`,
         className,
       )}
     />

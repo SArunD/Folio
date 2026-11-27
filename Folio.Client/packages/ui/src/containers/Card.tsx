@@ -4,16 +4,16 @@ import { cn } from '../lib/cn'
 
 const cardCVA = cva(
   [
-    'ui-card font-sans rounded-[var(--ui-radius-lg)] backdrop-blur-[18px] bg-opacity-72 select-none',
-    '[font-family:var(--ui-font)] text-[var(--ui-text)] bg-[var(--ui-surface)] border border-[var(--ui-border)]',
-    'shadow-[var(--ui-card-shadow)] [backdrop-filter:blur(18px)]',
+    `ui-card rounded-(--ui-radius-lg) backdrop-blur-[18px] select-none`,
+    `border border-(--ui-border) bg-(--ui-surface) [font-family:var(--ui-font)] text-(--ui-text)`,
+    'shadow-(--ui-card-shadow) [backdrop-filter:blur(18px)]',
   ],
   {
     variants: {
       variant: {
         default: '',
         elevated: 'shadow-[0_40px_100px_-30px_rgba(0,0,0,0.95)]',
-        ghost: 'bg-transparent border-dashed shadow-none',
+        ghost: 'border-dashed bg-transparent shadow-none',
       },
     },
     defaultVariants: {
@@ -35,7 +35,7 @@ export function CardHeader({ className, ...rest }: HTMLAttributes<HTMLDivElement
 export function CardTitle({ className, ...rest }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('m-0 text-lg font-medium leading-snug [font-family:var(--ui-font)]', className)}
+      className={cn(`m-0 [font-family:var(--ui-font)] text-lg/snug font-medium`, className)}
       {...rest}
     />
   )
@@ -52,7 +52,7 @@ export function CardContent({ className, ...rest }: HTMLAttributes<HTMLDivElemen
 export function CardFooter({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-wrap items-center justify-end gap-2 px-5 pt-0 pb-5', className)}
+      className={cn(`flex flex-wrap items-center justify-end gap-2 px-5 pt-0 pb-5`, className)}
       {...rest}
     />
   )

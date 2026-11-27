@@ -5,21 +5,21 @@ import { cn } from '../lib/cn'
 const iconButtonCVA = cva(
   [
     'ui-icon-btn relative',
-    'inline-flex flex-none items-center justify-center aspect-square p-0 rounded-full',
-    'border border-transparent bg-transparent text-[var(--ui-text-dim)] cursor-pointer select-none',
+    `inline-flex aspect-square flex-none items-center justify-center rounded-full p-0`,
+    `cursor-pointer border border-transparent bg-transparent text-(--ui-text-dim) select-none`,
     'transition-colors duration-150 ease-out',
-    'disabled:opacity-55 disabled:cursor-not-allowed hover:text-[var(--ui-text)] hover:bg-white/12',
-    '[[data-theme=light]_&]:hover:bg-zinc-900/12',
+    `hover:bg-white/12 hover:text-(--ui-text) disabled:cursor-not-allowed disabled:opacity-55`,
+    'in-data-[theme=light]:hover:bg-zinc-900/12',
   ],
   {
     variants: {
       variant: {
         ghost: '',
-        outline: 'border-[var(--ui-border)]',
+        outline: 'border-(--ui-border)',
       },
       size: {
-        sm: 'w-7 h-7',
-        md: 'w-[34px] h-[34px]',
+        sm: 'size-7',
+        md: 'size-[34px]',
       },
     },
     defaultVariants: {

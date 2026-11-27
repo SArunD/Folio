@@ -32,7 +32,7 @@ export function Header({ menuItems }: HeaderProps) {
   }
 
   return (
-    <header className="relative z-2 flex flex-none items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.1)] px-4 py-1.5 backdrop-blur-[8px] in-data-[theme=light]:border-[rgba(15,23,42,0.12)]">
+    <header className="relative z-2 flex flex-none items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.1)] px-4 py-1.5 backdrop-blur-sm in-data-[theme=light]:border-[rgba(15,23,42,0.12)]">
       <div className="flex items-center gap-2">
         {currentUser && <SideMenu items={menuItems} />}
         <a

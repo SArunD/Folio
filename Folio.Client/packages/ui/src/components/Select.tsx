@@ -48,7 +48,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const describedBy = error ? errorId : hint ? hintId : undefined
 
   return (
-    <div className={cn('flex flex-col gap-[7px] font-sans [font-family:var(--ui-font)]', className)}>
+    <div className={cn(`flex flex-col gap-1.75 [font-family:var(--ui-font)]`, className)}>
       {label && (
         <Label htmlFor={fieldId} required={required}>
           {label}
@@ -60,7 +60,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           id={fieldId}
           className={cn(
             selectCVA({ size }),
-            'ui-select appearance-none cursor-pointer pr-10',
+            'ui-select cursor-pointer appearance-none pr-10',
           )}
           required={required}
           disabled={disabled}

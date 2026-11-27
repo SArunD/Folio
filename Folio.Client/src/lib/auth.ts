@@ -31,9 +31,6 @@ export function useUser() {
   )
 }
 
-/** @deprecated Use {@link useUser} instead. */
-export const useCurrentUser = useUser
-
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   try {
     return await api.method.get<CurrentUser>('/users/me')

@@ -32,8 +32,8 @@ const toneClasses = {
 
 const pillCVA = cva(
   [
-    'ui-pill inline-flex max-w-full items-center justify-center rounded-full border align-middle',
-    'font-sans [font-family:var(--ui-font)] font-medium leading-none whitespace-nowrap',
+    `ui-pill inline-flex max-w-full items-center justify-center rounded-full border align-middle`,
+    `[font-family:var(--ui-font)] leading-none font-medium whitespace-nowrap`,
   ],
   {
     variants: {

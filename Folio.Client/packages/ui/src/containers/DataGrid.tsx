@@ -270,7 +270,7 @@ function MenuItem({ children, onClick }: { children: ReactNode; onClick: () => v
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-(--ui-text) transition-colors hover:bg-(--ui-accent)/15 [&_.material-icons]:text-(--ui-text-dim) [&_.material-icons]:text-[16px] [[data-theme=light]_&]:hover:bg-(--ui-accent)/10"
+      className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-(--ui-text) transition-colors hover:bg-(--ui-accent)/15 in-data-[theme=light]:hover:bg-(--ui-accent)/10 [&_.material-icons]:text-[16px] [&_.material-icons]:text-(--ui-text-dim)"
     >
       {children}
     </button>
@@ -641,12 +641,12 @@ export function DataGrid<T>({
   return (
     <div
       className={cn(
-        'flex w-full flex-col overflow-hidden rounded-[var(--ui-radius-lg)] border border-[var(--ui-grid-border)] bg-[var(--ui-surface-solid)] font-[family-name:var(--ui-font)] shadow-[0_10px_32px_-18px_rgba(255,255,255,0.12)] [[data-theme=light]_&]:shadow-[0_12px_30px_-22px_rgba(15,23,42,0.45)]',
+        `flex w-full flex-col overflow-hidden rounded-(--ui-radius-lg) border border-(--ui-grid-border) bg-(--ui-surface-solid) font-(family-name:--ui-font) shadow-[0_10px_32px_-18px_rgba(255,255,255,0.12)] in-data-[theme=light]:shadow-[0_12px_30px_-22px_rgba(15,23,42,0.45)]`,
         className,
       )}
     >
       {searchable && (
-        <div className="flex items-center gap-2 border-b border-(--ui-border) bg-[var(--ui-table-header)] px-3">
+        <div className="flex items-center gap-2 border-b border-(--ui-border) bg-(--ui-table-header) px-3">
           <span className="material-icons text-[18px] text-(--ui-text-dim)" aria-hidden="true">
             search
           </span>
@@ -673,7 +673,7 @@ export function DataGrid<T>({
       >
         <table className="w-full border-separate border-spacing-0 text-sm" style={{ minWidth }}>
           {caption && <caption className="sr-only">{caption}</caption>}
-          <thead className="text-[11px] uppercase tracking-widest">
+          <thead className="text-[11px] tracking-widest uppercase">
             <tr>
               {resolved.map((column, index) => {
                 const draggable = reorderable && column.key !== ACTIONS_KEY
@@ -698,7 +698,7 @@ export function DataGrid<T>({
                         : undefined
                     }
                     className={cn(
-                      'sticky top-0 z-20 border-b border-[var(--ui-grid-border)] bg-[var(--ui-table-header)] font-medium text-(--ui-accent) group/header',
+                      `group/header sticky top-0 z-20 border-b border-(--ui-grid-border) bg-(--ui-table-header) font-medium text-(--ui-accent)`,
                       column.padding ?? headerPadding,
                       alignClass[column.align ?? 'left'],
                       column.fit && 'w-px whitespace-nowrap',
@@ -784,7 +784,7 @@ export function DataGrid<T>({
                         <button
                           type="button"
                           onClick={() => toggleSort(column)}
-                          className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded text-left uppercase tracking-widest transition-opacity hover:opacity-75"
+                          className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-sm text-left tracking-widest uppercase transition-opacity hover:opacity-75"
                           aria-label={`Sort by ${headerText(column)}`}
                         >
                           <span className="truncate">{column.header}</span>
@@ -797,8 +797,8 @@ export function DataGrid<T>({
                         {(column.filterable || column.sortable) && (
                           <div
                             className={cn(
-                              'opacity-0 transition-opacity group-focus-within/header:opacity-100',
-                              (hovered === column.key || menuFor === column.key) && 'opacity-100',
+                              `opacity-0 transition-opacity group-focus-within/header:opacity-100`,
+                              (hovered === column.key || menuFor === column.key) && `opacity-100`,
                             )}
                           >
                             <IconButton
@@ -808,7 +808,7 @@ export function DataGrid<T>({
                               aria-expanded={menuFor === column.key}
                               data-column-menu
                               className={cn(
-                                (menuFor === column.key || filterValue) && 'text-(--ui-accent)',
+                                (menuFor === column.key || filterValue) && `text-(--ui-accent)`,
                               )}
                               onClick={() =>
                                 setMenuFor((current) =>
@@ -840,7 +840,7 @@ export function DataGrid<T>({
                             ref={menuRef}
                             role="menu"
                             aria-label={`${headerText(column)} options`}
-                            className="absolute top-full right-0 z-40 mt-1.5 w-36 rounded-xl border border-(--ui-border) bg-[var(--ui-surface-solid)] p-1 normal-case tracking-normal text-(--ui-text) shadow-[0_24px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-black/5"
+                            className="absolute top-full right-0 z-40 mt-1.5 w-36 rounded-xl border border-(--ui-border) bg-(--ui-surface-solid) p-1 tracking-normal text-(--ui-text) normal-case shadow-[0_24px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-black/5"
                           >
                             <MenuItem
                               onClick={() => {
@@ -873,7 +873,7 @@ export function DataGrid<T>({
                           }}
                           placeholder={`Filter ${headerText(column)}…`}
                           aria-label={`Filter ${headerText(column)}`}
-                          className="h-8 w-full rounded-md border border-(--ui-border) bg-black/25 pr-7 pl-2.5 text-[13px] font-normal normal-case tracking-normal text-(--ui-text) outline-none placeholder:text-(--ui-text-muted) focus:border-(--ui-accent) [[data-theme=light]_&]:bg-white/90"
+                          className="h-8 w-full rounded-md border border-(--ui-border) bg-black/25 pr-7 pl-2.5 text-[13px] font-normal tracking-normal text-(--ui-text) normal-case outline-none placeholder:text-(--ui-text-muted) focus:border-(--ui-accent) in-data-[theme=light]:bg-white/90"
                         />
                         {filterValue && (
                           <button
@@ -887,7 +887,7 @@ export function DataGrid<T>({
                               })
                               setOpenFilter(null)
                             }}
-                            className="absolute top-1/2 right-2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+                            className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
                           >
                             <span
                               className="material-icons"
@@ -904,7 +904,7 @@ export function DataGrid<T>({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'pointer-events-none absolute inset-y-0 z-40 w-[2px] rounded-full bg-(--ui-accent)',
+                          `pointer-events-none absolute inset-y-0 z-40 w-0.5 rounded-full bg-(--ui-accent)`,
                           dropTarget.side === 'before' ? 'left-0' : 'right-0',
                         )}
                       />
@@ -928,8 +928,8 @@ export function DataGrid<T>({
                       >
                         <span
                           className={cn(
-                            'h-3/4 w-px rounded-full bg-(--ui-border) transition-all group-hover/resize:w-[3px] group-hover/resize:bg-(--ui-accent)',
-                            resizing === column.key && 'w-[3px] bg-(--ui-accent)',
+                            `h-3/4 w-px rounded-full bg-(--ui-border) transition-all group-hover/resize:w-0.75 group-hover/resize:bg-(--ui-accent)`,
+                            resizing === column.key && `w-0.75 bg-(--ui-accent)`,
                           )}
                         />
                       </span>
@@ -948,7 +948,7 @@ export function DataGrid<T>({
                 className={cn(
                   'transition-colors',
                   interactive &&
-                    'cursor-pointer hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none [[data-theme=light]_&]:hover:bg-slate-900/5 [[data-theme=light]_&]:focus-visible:bg-slate-900/5',
+                    `cursor-pointer hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none in-data-[theme=light]:hover:bg-slate-900/5 in-data-[theme=light]:focus-visible:bg-slate-900/5`,
                 )}
                 onClick={interactive ? () => onRowActivate?.(row) : undefined}
                 onKeyDown={interactive ? (event) => activate(event, row) : undefined}
@@ -958,7 +958,7 @@ export function DataGrid<T>({
                     key={column.key}
                     style={cellWidth(column) ? { width: cellWidth(column) } : undefined}
                     className={cn(
-                      'border-b border-[var(--ui-row-divider)] align-middle',
+                      'border-b border-(--ui-row-divider) align-middle',
                       column.padding ?? cellPadding,
                       alignClass[column.align ?? 'left'],
                       column.fit && 'whitespace-nowrap',
@@ -993,7 +993,7 @@ export function DataGrid<T>({
       </div>
 
       {pagination && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ui-border) bg-[var(--ui-table-header)] px-3 py-2 text-xs text-(--ui-text-dim)">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--ui-border) bg-(--ui-table-header) px-3 py-2 text-xs text-(--ui-text-dim)">
           <span className="tabular-nums">
             {processed.length === 0
               ? '0 rows'
@@ -1030,19 +1030,19 @@ export function DataGrid<T>({
 
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-2">
-              <span className="uppercase tracking-widest">Rows</span>
+              <span className="tracking-widest uppercase">Rows</span>
               <span className="relative inline-flex items-center">
                 <select
                   value={pageSize}
                   onChange={(event) => changePageSize(Number(event.target.value))}
                   aria-label="Rows per page"
-                  className="h-8 cursor-pointer appearance-none rounded-md border border-(--ui-border) bg-[var(--ui-table-header)] pr-7 pl-2 text-xs text-(--ui-text) outline-none transition-colors focus:border-(--ui-accent)"
+                  className="h-8 cursor-pointer appearance-none rounded-md border border-(--ui-border) bg-(--ui-table-header) pr-7 pl-2 text-xs text-(--ui-text) transition-colors outline-none focus:border-(--ui-accent)"
                 >
                   {pageSizeOptions.map((option) => (
                     <option
                       key={option}
                       value={option}
-                      className="bg-[#1d2026] text-[#e5e7eb] [[data-theme=light]_&]:bg-[#f4f6f8] [[data-theme=light]_&]:text-[#0f172a]"
+                      className="bg-[#1d2026] text-[#e5e7eb] in-data-[theme=light]:bg-[#f4f6f8] in-data-[theme=light]:text-[#0f172a]"
                     >
                       {option}
                     </option>

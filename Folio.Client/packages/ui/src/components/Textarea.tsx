@@ -32,7 +32,7 @@ export function Textarea({
   const describedBy = error ? errorId : hint ? hintId : undefined
 
   return (
-    <div className={cn('flex flex-col gap-[7px] font-sans [font-family:var(--ui-font)]', className)}>
+    <div className={cn(`flex flex-col gap-1.75 [font-family:var(--ui-font)]`, className)}>
       {label && (
         <Label htmlFor={fieldId} required={required}>
           {label}
@@ -40,7 +40,7 @@ export function Textarea({
       )}
       <textarea
         id={fieldId}
-        className={cn(textareaCVA({ size }), 'min-h-24 resize-y ui-scroll')}
+        className={cn(textareaCVA({ size }), 'ui-scroll min-h-24 resize-y')}
         required={required}
         aria-required={required || undefined}
         aria-invalid={error ? true : undefined}

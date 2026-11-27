@@ -9,7 +9,7 @@ const inputCVA = fieldControlCVA
 
 const fieldWrapperCVA = cva(
   [
-    'flex flex-col gap-[7px] font-sans',
+    'flex flex-col gap-[7px]',
     '[font-family:var(--ui-font)]',
   ],
   {

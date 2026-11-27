@@ -5,7 +5,7 @@ import { cn } from '../lib/cn'
 export function Form({ className, ...rest }: FormHTMLAttributes<HTMLFormElement>) {
   return (
     <form
-      className={cn('flex flex-col gap-3.5 font-sans [font-family:var(--ui-font)]', className)}
+      className={cn(`flex flex-col gap-3.5 [font-family:var(--ui-font)]`, className)}
       {...rest}
     />
   )
@@ -20,7 +20,7 @@ export function FormRow({ columns = 2, className, ...rest }: FormRowProps) {
     <div
       className={cn(
         'grid gap-3',
-        columns === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2',
+        columns === 3 ? `sm:grid-cols-2 lg:grid-cols-3` : 'sm:grid-cols-2',
         className,
       )}
       {...rest}
@@ -48,7 +48,7 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div
-      className={cn('flex flex-col gap-[7px] font-sans [font-family:var(--ui-font)]', className)}
+      className={cn(`flex flex-col gap-1.75 [font-family:var(--ui-font)]`, className)}
       {...rest}
     >
       {label && htmlFor ? (
@@ -86,7 +86,7 @@ export function FormError({ className, ...rest }: HTMLAttributes<HTMLParagraphEl
 export function FormSuccess({ className, ...rest }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn('m-0 text-sm text-[#4ade80] [[data-theme=light]_&]:text-emerald-600', className)}
+      className={cn(`m-0 text-sm text-[#4ade80] in-data-[theme=light]:text-emerald-600`, className)}
       role="status"
       {...rest}
     />

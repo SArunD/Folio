@@ -138,8 +138,8 @@ function LoginForm() {
   } = useLoginForm()
 
   return (
-    <Card className="w-full px-5 py-[22px] max-[520px]:px-[22px] max-[520px]:py-[28px]">
-      <header className="mb-[18px]">
+    <Card className="w-full px-5 py-5.5 max-[520px]:px-5.5 max-[520px]:py-7">
+      <header className="mb-4.5">
         <h1 className="m-0 mb-1 [font-family:var(--ui-font-signature)] text-2xl font-normal">
           Sign in
         </h1>

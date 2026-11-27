@@ -4,11 +4,6 @@ export const queryClient = createQueryClient()
 
 let refreshing: Promise<boolean> | null = null
 
-/**
- * Tries the refresh-token endpoint once per wave of 401s. Resolves `true` when
- * a new access token was issued (cookies updated), `false` when the refresh
- * token is expired or revoked.
- */
 function refreshSession(): Promise<boolean> {
   refreshing ??= fetch('/api/auth/refresh', {
     method: 'POST',
