@@ -14,6 +14,7 @@ import {
   Modal,
   Pill,
   Select,
+  StarRating,
   Textarea,
   ToggleBar,
   ToggleBarItem,
@@ -538,20 +539,13 @@ function UserBookDialog({
                 setForm((current) => ({ ...current, currentPage: event.target.value }))
               }
             />
-            <Select
+            <StarRating
               label="Rating"
-              value={form.rating}
+              value={form.rating ? form.rating : null}
               disabled={saving}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, rating: event.target.value }))
+              onChange={(rating) =>
+                setForm((current) => ({ ...current, rating: rating ?? '' }))
               }
-              options={[
-                { value: '', label: 'No rating' },
-                ...[1, 2, 3, 4, 5].map((value) => ({
-                  value: String(value),
-                  label: `${value} ${value === 1 ? 'star' : 'stars'}`,
-                })),
-              ]}
             />
             <Input
               label="Started"

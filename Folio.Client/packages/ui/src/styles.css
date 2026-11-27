@@ -26,6 +26,11 @@
   --ui-warning-bg: #dc2626;
   --ui-warning-fg: #ffffff;
   --ui-icon-size: 1.125rem;
+  --ui-chart-1: #38bdf8;
+  --ui-chart-2: #fbbf24;
+  --ui-chart-3: #34d399;
+  --ui-chart-4: #fb7185;
+  --ui-chart-5: #a78bfa;
   color-scheme: dark;
 }
 
@@ -50,6 +55,11 @@
   --ui-tooltip-line: rgba(255, 255, 255, 0.14);
   --ui-warning-bg: #dc2626;
   --ui-warning-fg: #ffffff;
+  --ui-chart-1: #0284c7;
+  --ui-chart-2: #d97706;
+  --ui-chart-3: #059669;
+  --ui-chart-4: #e11d48;
+  --ui-chart-5: #7c3aed;
   color-scheme: light;
 }
 

@@ -1,4 +1,5 @@
 export * from './Books';
+export * from './Dashboard';
 export * from './Footer';
 export * from './Header';
 export * from './RefreshTokens';
