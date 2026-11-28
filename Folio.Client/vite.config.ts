@@ -15,6 +15,17 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
   ],
+  build: {
+    outDir: '../Folio.Server/wwwroot',
+    emptyOutDir: true,
+    chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {},
+      checks: {
+        bundlerTimings: false,
+      },
+    },
+  },
   server: {
     port: 5000,
     strictPort: true,

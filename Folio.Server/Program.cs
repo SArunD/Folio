@@ -61,8 +61,9 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// 5. Controllers
+// 5. Controllers & Health Checks
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks();
 
 // 6. OpenAPI Docs
 builder.Services.AddOpenApi(); 
@@ -109,4 +110,11 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health");
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapFallbackToFile("index.html");
+
 app.Run();

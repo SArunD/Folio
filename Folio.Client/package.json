@@ -14,7 +14,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "tsc -b && vite build && node -e \"require('fs').writeFileSync('../Folio.Server/wwwroot/README.md', '# ⚠️ DO NOT REMOVE!\\n\\nThis directory stores the build files output from `Folio.Client` (built via `pnpm run deploy`).\\n')\""
   },
   "dependencies": {
     "@sarund/api": "workspace:*",
