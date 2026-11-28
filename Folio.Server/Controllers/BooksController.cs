@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Folio.Server.Controllers;
@@ -25,12 +26,30 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<BookResponse>>> GetFiltered([FromQuery] Dictionary<string, string> filters)
         => Ok(await _bookService.GetFilteredAsync(filters));
 
+    [HttpGet("search")]
+    public async Task<ActionResult<IReadOnlyList<GoogleBookResult>>> Search([FromQuery] string q)
+        => Ok(await _bookService.SearchAsync(q));
+
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookResponse>> Create([FromBody] CreateBookRequest request)
     {
         var book = await _bookService.CreateAsync(request);
         return Created($"/api/books/{book.Id}", book);
+    }
+
+    [HttpPost("import")]
+    public async Task<ActionResult<BookResponse>> Import([FromQuery] string? volumeId, [FromQuery] string? isbn, [FromQuery] string? title, [FromQuery] string? author)
+    {
+        try
+        {
+            var book = await _bookService.ImportAsync(volumeId, isbn, title, author);
+            return book is null ? NotFound("No matching book found on Google Books.") : Ok(book);
+        }
+        catch (HttpRequestException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, ex.Message);
+        }
     }
 
     [HttpPatch("{id:guid}")]

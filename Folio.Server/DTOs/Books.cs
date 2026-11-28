@@ -32,6 +32,15 @@ public sealed record BookResponse(
     string? Description,
     string? Thumbnail);
 
+// Public shape for Google Books search results exposed to clients.
+public sealed record GoogleBookResult(
+    string Id,
+    string? Title,
+    string[]? Authors,
+    string[]? Categories,
+    string? Thumbnail,
+    string? PublishedDate);
+
 // Minimal shapes for the Google Books volumes endpoint.
 internal sealed record GoogleVolume(
     string Id,

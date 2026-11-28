@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
+  ApiErrorCard,
   Button,
   Card,
   DataGrid,
@@ -11,6 +12,7 @@ import {
   HighlightText,
   IconButton,
   Input,
+  Loading,
   Modal,
   Pill,
   Textarea,
@@ -22,7 +24,7 @@ import {
 } from '@sarund/ui'
 import { api } from '../lib/api'
 import { useUser } from '../lib/auth'
-import { coverUrl, type Book } from '../lib/books'
+import { coverUrl, type Book, type GoogleBookResult } from '../lib/books'
 
 /* ── View preference ─────────────────────────────────────────────────────── */
 
@@ -495,8 +497,15 @@ function BookDialog({
 
       {mode === 'edit' && (
         <Form id="book-edit-form" onSubmit={save}>
-          <FormRow>{formFields.slice(0, 4).map(renderField)}</FormRow>
-          {formFields.slice(4).map(renderField)}
+          <FormRow>
+            {formFields.slice(0, 2).map(renderField)}
+          </FormRow>
+          <FormRow>
+            {formFields.slice(2, 4).map(renderField)}
+          </FormRow>
+          <FormRow>
+            {formFields.slice(4).map(renderField)}
+          </FormRow>
           <Textarea
             label="Description"
             rows={4}
@@ -525,31 +534,308 @@ function BookDialog({
   )
 }
 
-/* ── Loading ─────────────────────────────────────────────────────────────── */
+/* ── Add book dialog (admin) ────────────────────────────────────────────── */
 
-function LoadingState() {
+function AddBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [form, setForm] = useState<BookForm>(() => ({
+    title: '',
+    author: '',
+    pageCount: '0',
+    publishedYear: '',
+    topics: '',
+    description: '',
+    thumbnail: '',
+  }))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function renderField({ key, label, ...props }: (typeof formFields)[number]) {
+    return (
+      <Input
+        key={key}
+        label={label}
+        value={form[key]}
+        disabled={saving}
+        onChange={(event) =>
+          setForm((current) => ({ ...current, [key]: event.target.value }))
+        }
+        {...props}
+      />
+    )
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!form.title.trim()) {
+      setError('Title is required.')
+      return
+    }
+
+    setSaving(true)
+    setError(null)
+    try {
+      await api.method.post<Book>(`/books`, {
+        title: form.title.trim(),
+        author: form.author.trim() || null,
+        pageCount: Number.parseInt(form.pageCount, 10) || 0,
+        publishedYear: form.publishedYear.trim()
+          ? Number.parseInt(form.publishedYear, 10)
+          : null,
+        topics: form.topics.split(',').map((topic) => topic.trim()).filter(Boolean),
+        description: form.description.trim() || null,
+        thumbnail: form.thumbnail.trim() || null,
+      })
+      onSaved()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Something went wrong. Try again.')
+      setSaving(false)
+    }
+  }
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      <p className="sr-only" role="status">
-        Loading books…
-      </p>
-      {Array.from({ length: 10 }, (_, index) => (
-        <div
-          key={index}
-          className="h-75 animate-pulse rounded-(--ui-radius-lg) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
-          aria-hidden="true"
+    <Modal
+      open
+      size="lg"
+      title="Add Book"
+      description="Create a new book in the library catalog."
+      onClose={onClose}
+      footer={
+        <>
+          <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button key="add" type="submit" form="add-book-form" icon="add" disabled={saving}>
+            {saving ? 'Adding…' : 'Add Book'}
+          </Button>
+        </>
+      }
+    >
+      <Form id="add-book-form" onSubmit={save}>
+        <FormRow>
+          {formFields.slice(0, 2).map(renderField)}
+        </FormRow>
+        <FormRow>
+          {formFields.slice(2, 4).map(renderField)}
+        </FormRow>
+        <FormRow>
+          {formFields.slice(4).map(renderField)}
+        </FormRow>
+        <Textarea
+          label="Description"
+          rows={4}
+          value={form.description}
+          disabled={saving}
+          onChange={(event) =>
+            setForm((current) => ({ ...current, description: event.target.value }))
+          }
         />
-      ))}
-    </div>
+        {error && <FormError>{error}</FormError>}
+      </Form>
+    </Modal>
   )
 }
 
-/* ── Page ────────────────────────────────────────────────────────────────── */
+/* ── Import book dialog (all users) ─────────────────────────────────────── */
+
+function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<GoogleBookResult[]>([])
+  const [searching, setSearching] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState(new Set<string>())
+
+  function toggleSelection(id: string) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function handleSearch(event?: FormEvent) {
+    event?.preventDefault()
+    if (!query.trim()) return
+
+    setSearching(true)
+    setError(null)
+    setSelected(new Set())
+    try {
+      const fetched = await api.method.get<GoogleBookResult[]>(
+        `/books/search?q=${encodeURIComponent(query.trim())}`,
+      )
+      setResults(fetched ?? [])
+    } catch {
+      setError('Failed to search Google Books. Please try again.')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  async function handleImportAll() {
+    setImporting(true)
+    setError(null)
+    try {
+      await Promise.all(
+        [...selected].map((id) =>
+          api.method.post<Book>(`/books/import?volumeId=${encodeURIComponent(id)}`, {}),
+        ),
+      )
+      onSaved()
+      setSelected(new Set())
+    } catch {
+      setError('Failed to import selected books. Please try again.')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  return (
+    <Modal
+      open
+      size="lg"
+      title="Import Book"
+      description="Search Google Books and add a match to the library catalog."
+      onClose={onClose}
+      footer={
+        <>
+          <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={importing}>
+            Cancel
+          </Button>
+          <Button
+            key="import"
+            variant="primary"
+            icon="import_export"
+            disabled={importing || selected.size === 0}
+            onClick={handleImportAll}
+          >
+            {importing ? 'Importing…' : `Import ${selected.size === 1 ? 'Book' : selected.size} Books`}
+          </Button>
+        </>
+      }
+    >
+      <Form onSubmit={handleSearch}>
+        <Input
+          label="Search Google Books"
+          placeholder="Title, author, or volume ID…"
+          value={query}
+          disabled={searching || importing}
+          onChange={(event) => setQuery(event.target.value)}
+          trailing={
+            query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+                className="absolute top-1/2 right-2 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center text-(--ui-text-muted) transition-colors hover:text-(--ui-text)"
+              >
+                <span
+                  className="material-icons"
+                  style={{ fontSize: '1.1rem', lineHeight: 1, display: 'block' }}
+                >
+                  close
+                </span>
+              </button>
+            )
+          }
+        />
+        {error && <FormError>{error}</FormError>}
+        {searching && <p className="m-0 mt-2 text-sm text-(--ui-text-dim)">Searching…</p>}
+      </Form>
+
+      {results.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {results.map((volume) => {
+            const isSelected = selected.has(volume.id)
+            return (
+              <div
+                key={volume.id}
+                className={cn(
+                  'flex cursor-pointer items-center gap-3 rounded-(--ui-radius) border p-3 transition-colors',
+                  isSelected
+                    ? 'border-(--ui-accent) ring-1 ring-(--ui-accent)'
+                    : 'border-(--ui-border) hover:border-(--ui-text-muted)',
+                )}
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest('input[type=checkbox]')) return
+                  toggleSelection(volume.id)
+                }}
+                aria-label={`Select ${volume.title}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={(event) => {
+                    event.stopPropagation()
+                    toggleSelection(volume.id)
+                  }}
+                  className="shrink-0"
+                />
+                {volume.thumbnail ? (
+                  <img
+                    src={coverUrl(volume.thumbnail)!}
+                    alt=""
+                    className="size-16 shrink-0 rounded-md object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex size-16 shrink-0 items-center justify-center rounded-md border border-(--ui-border) bg-white/8 text-[14px] text-(--ui-text-muted)">
+                    <span className="material-icons">book</span>
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate font-medium">
+                    <HighlightText text={volume.title ?? 'Untitled'} terms={[query]} />
+                  </p>
+                  <p className="m-0 mt-0.5 truncate text-xs text-(--ui-text-dim)">
+                    <HighlightText
+                      text={(volume.authors ?? []).join(', ') || 'Unknown author'}
+                      terms={[query]}
+                    />
+                  </p>
+                  {volume.publishedDate && (
+                    <p className="m-0 mt-1 text-[10px] tracking-widest text-(--ui-text-dim) uppercase">
+                      {volume.publishedDate}
+                    </p>
+                  )}
+                </div>
+                {volume.categories && volume.categories.length > 0 && (
+                  <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+                    {volume.categories
+                      .flatMap((category) =>
+                        category.split(',').map((topic) => topic.trim()).filter(Boolean),
+                      )
+                      .map((topic) => (
+                        <Pill
+                          key={topic}
+                          title={topic}
+                          className={colorFor(topic)}
+                        >
+                          {topic}
+                        </Pill>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+
+
+/* ── Page ────────────────────────────────────────────────────────────── */
 
 export function Books() {
   const [search, setSearch] = useState('')
   const [topicFilter, setTopicFilter] = useState('all')
   const [dialog, setDialog] = useState<{ book: Book; mode: DialogMode } | null>(null)
+  const [addDialog, setAddDialog] = useState(false)
+  const [importDialog, setImportDialog] = useState(false)
   const { view, changeView } = useViewMode('folio-library-view')
   const [pageSize, setPageSize] = useStoredState('folio-books-page-size', 10, {
     storage: 'session',
@@ -651,7 +937,7 @@ export function Books() {
     if (books.isPending) return 'Loading the library…'
     if (total === 0) return 'The library is empty.'
     if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'book' : 'books'}`
-    return `${total} ${total === 1 ? 'book' : 'books'} in the library`
+    return `${total} ${total === 1 ? 'Book' : 'Books'} In The Library`
   }
 
   return (
@@ -665,25 +951,35 @@ export function Books() {
             <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
           </div>
 
-          <ToggleBar label="Book view">
-            {(
-              [
-                ['cards', 'Card View', 'grid_view'],
-                ['table', 'Table View', 'table_rows'],
-              ] as const
-            ).map(([mode, label, icon]) => (
-              <ToggleBarItem
-                key={mode}
-                size="sm"
-                aria-label={label}
-                tooltip={label}
-                active={view === mode}
-                onClick={() => changeView(mode)}
-              >
-                <span className="material-icons">{icon}</span>
-              </ToggleBarItem>
-            ))}
-          </ToggleBar>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {canEdit && (
+              <Button icon="add" size="sm" onClick={() => setAddDialog(true)}>
+                Add Book
+              </Button>
+            )}
+            <Button icon="import_export" size="sm" onClick={() => setImportDialog(true)}>
+              Import Book
+            </Button>
+            <ToggleBar label="Book view">
+              {(
+                [
+                  ['cards', 'Card View', 'grid_view'],
+                  ['table', 'Table View', 'table_rows'],
+                ] as const
+              ).map(([mode, label, icon]) => (
+                <ToggleBarItem
+                  key={mode}
+                  size="sm"
+                  aria-label={label}
+                  tooltip={label}
+                  active={view === mode}
+                  onClick={() => changeView(mode)}
+                >
+                  <span className="material-icons">{icon}</span>
+                </ToggleBarItem>
+              ))}
+            </ToggleBar>
+          </div>
         </header>
 
         <section
@@ -745,17 +1041,15 @@ export function Books() {
           </label>
         </section>
 
+        
+
         {books.isPending ? (
-          <LoadingState />
+          <Loading label="Loading books…" variant="cards" count={10} />
         ) : books.isError ? (
-          <StatusCard
-            icon="cloud_off"
-            title="Could not load the library"
-            description={
-              books.error instanceof Error ? books.error.message : 'Try again in a moment.'
-            }
-            actionLabel="Try again"
-            onAction={() => void books.refetch()}
+          <ApiErrorCard
+            status={(books.error as { status?: number })?.status}
+            message={(books.error as { message?: string })?.message}
+            onRetry={() => void books.refetch()}
           />
         ) : items.length === 0 ? (
           <StatusCard
@@ -820,6 +1114,26 @@ export function Books() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null)
+            void api.invalidate(['books'])
+          }}
+        />
+      )}
+
+      {addDialog && (
+        <AddBookDialog
+          onClose={() => setAddDialog(false)}
+          onSaved={() => {
+            setAddDialog(false)
+            void api.invalidate(['books'])
+          }}
+        />
+      )}
+
+      {importDialog && (
+        <ImportBookDialog
+          onClose={() => setImportDialog(false)}
+          onSaved={() => {
+            setImportDialog(false)
             void api.invalidate(['books'])
           }}
         />

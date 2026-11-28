@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
+  ApiErrorCard,
   Button,
   Card,
   DataGrid,
@@ -11,6 +12,7 @@ import {
   HighlightText,
   IconButton,
   Input,
+  Loading,
   Modal,
   Pill,
   Select,
@@ -440,9 +442,9 @@ function UserBookDialog({
   const details: { label: string; value: ReactNode }[] = [
     { label: 'Status', value: <StatusBadge status={userBook.status} /> },
     { label: 'Progress', value: <Progress userBook={userBook} /> },
-    { label: 'Rating', value: <Rating value={userBook.rating} /> },
     { label: 'Started', value: formatDate(userBook.startedAt) },
     { label: 'Finished', value: formatDate(userBook.finishedAt) },
+    { label: 'Rating', value: <Rating value={userBook.rating} /> },
     {
       label: 'Book ID',
       value: <span className="font-mono text-xs break-all">{userBook.book.id}</span>,
@@ -513,7 +515,7 @@ function UserBookDialog({
 
       {mode === 'edit' && (
         <Form id="user-book-edit-form" onSubmit={save}>
-          <FormRow>
+          <FormRow columns={3}>
             <Select
               label="Status"
               value={form.status}
@@ -547,6 +549,8 @@ function UserBookDialog({
                 setForm((current) => ({ ...current, rating: rating ?? '' }))
               }
             />
+          </FormRow>
+          <FormRow>
             <Input
               label="Started"
               type="date"
@@ -665,67 +669,52 @@ function AddUserBookDialog({
         </>
       }
     >
-      {books.isPending ? (
-        <p className="m-0 text-sm text-(--ui-text-dim)">Loading the library…</p>
-      ) : books.isError ? (
-        <p className="m-0 text-sm text-[#f87171]" role="alert">
-          Could not load the library. Close this dialog and try again.
-        </p>
-      ) : available.length === 0 ? (
-        <p className="m-0 text-sm text-(--ui-text-dim)">
-          Every book in the library is already on your shelf.
-        </p>
-      ) : (
-        <Form id="add-user-book-form" onSubmit={save}>
-          <Select
-            label="Book"
-            required
-            placeholder="Choose a book"
-            value={bookId}
-            disabled={saving}
-            onChange={(event) => setBookId(event.target.value)}
-            options={available.map((book) => ({
-              value: book.id,
-              label: `${book.title}${book.author ? ` — ${book.author}` : ''}`,
-            }))}
-          />
-          <Select
-            label="Status"
-            value={status}
-            disabled={saving}
-            onChange={(event) => setStatus(event.target.value as UserBookStatus)}
-            options={userBookStatuses.map((option) => ({
-              value: option,
-              label: userBookStatusLabels[option],
-            }))}
-          />
-          {error && <FormError>{error}</FormError>}
-        </Form>
-      )}
+{books.isPending ? (
+         <p className="m-0 text-sm text-(--ui-text-dim)">Loading the library…</p>
+       ) : books.isError ? (
+         <ApiErrorCard
+           status={(books.error as { status?: number })?.status}
+           message={(books.error as { message?: string })?.message}
+           onRetry={() => void books.refetch()}
+         />
+       ) : available.length === 0 ? (
+         <p className="m-0 text-sm text-(--ui-text-dim)">
+           Every book in the library is already on your shelf.
+         </p>
+       ) : (
+         <Form id="add-user-book-form" onSubmit={save}>
+           <FormRow>
+             <Select
+               label="Book"
+               required
+               placeholder="Choose a book"
+               value={bookId}
+               disabled={saving}
+               onChange={(event) => setBookId(event.target.value)}
+               options={available.map((book) => ({
+                 value: book.id,
+                 label: `${book.title}${book.author ? ` — ${book.author}` : ''}`,
+               }))}
+             />
+             <Select
+               label="Status"
+               value={status}
+               disabled={saving}
+               onChange={(event) => setStatus(event.target.value as UserBookStatus)}
+               options={userBookStatuses.map((option) => ({
+                 value: option,
+                 label: userBookStatusLabels[option],
+               }))}
+             />
+           </FormRow>
+           {error && <FormError>{error}</FormError>}
+         </Form>
+       )}
     </Modal>
   )
 }
 
-/* ── Loading ─────────────────────────────────────────────────────────────── */
-
-function LoadingState() {
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      <p className="sr-only" role="status">
-        Loading your books…
-      </p>
-      {Array.from({ length: 10 }, (_, index) => (
-        <div
-          key={index}
-          className="h-75 animate-pulse rounded-(--ui-radius-lg) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
-          aria-hidden="true"
-        />
-      ))}
-    </div>
-  )
-}
-
-/* ── Page ────────────────────────────────────────────────────────────────── */
+/* ── Page ────────────────────────────────────────────────────────────── */
 
 export function UserBooks() {
   const [search, setSearch] = useState('')
@@ -972,18 +961,12 @@ export function UserBooks() {
         </section>
 
         {userBooks.isPending ? (
-          <LoadingState />
+          <Loading label="Loading your books…" variant="cards" count={10} />
         ) : userBooks.isError ? (
-          <StatusCard
-            icon="cloud_off"
-            title="Could not load your books"
-            description={
-              userBooks.error instanceof Error
-                ? userBooks.error.message
-                : 'Try again in a moment.'
-            }
-            actionLabel="Try again"
-            onAction={() => void userBooks.refetch()}
+          <ApiErrorCard
+            status={(userBooks.error as { status?: number })?.status}
+            message={(userBooks.error as { message?: string })?.message}
+            onRetry={() => void userBooks.refetch()}
           />
         ) : items.length === 0 ? (
           <StatusCard

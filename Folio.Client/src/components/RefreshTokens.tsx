@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
+  ApiErrorCard,
   Button,
   Card,
   DataGrid,
   HighlightText,
   Input,
+  Loading,
   Modal,
   Pill,
   type DataGridAction,
@@ -274,27 +276,12 @@ export function RefreshTokens() {
         </section>
 
         {tokens.isPending ? (
-          <div className="flex flex-col gap-2">
-            <p className="sr-only" role="status">
-              Loading refresh tokens…
-            </p>
-            {Array.from({ length: 6 }, (_, index) => (
-              <div
-                key={index}
-                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ))}
-          </div>
+          <Loading label="Loading refresh tokens…" count={6} />
         ) : tokens.isError ? (
-          <StatusCard
-            icon="cloud_off"
-            title="Could not load refresh tokens"
-            description={
-              tokens.error instanceof Error ? tokens.error.message : 'Try again in a moment.'
-            }
-            actionLabel="Try again"
-            onAction={() => void tokens.refetch()}
+          <ApiErrorCard
+            status={(tokens.error as { status?: number })?.status}
+            message={(tokens.error as { message?: string })?.message}
+            onRetry={() => void tokens.refetch()}
           />
         ) : items.length === 0 ? (
           <StatusCard

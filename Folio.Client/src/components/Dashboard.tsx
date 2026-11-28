@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
+  ApiErrorCard,
   Card,
   CardContent,
   CardHeader,
@@ -23,6 +24,7 @@ import {
   type UserBook,
   type UserBookStatus,
 } from '../lib/userBooks'
+import { type Book } from '../lib/books'
 import type { UserAccount } from '../lib/users'
 
 const statusColors: Record<UserBookStatus, string> = {
@@ -84,7 +86,24 @@ export function Dashboard() {
     ...api.get<RefreshTokenRecord[]>(['refresh-tokens'], '/admin/refresh-tokens'),
     enabled: isAdmin,
   })
+  const library = useQuery({
+    ...api.get<Book[]>(['books'], '/books'),
+    enabled: isAdmin,
+  })
   const books = useMemo(() => userBooks.data ?? [], [userBooks.data])
+
+  const libraryStats = useMemo(() => {
+    const items = library.data ?? []
+    const total = items.length
+    const topics = [...new Set(items.flatMap((b) => b.topics))]
+    const totalPages = items.reduce((sum, b) => sum + b.pageCount, 0)
+    return {
+      total,
+      topics,
+      totalPages,
+      avgPages: total > 0 ? Math.round(totalPages / total) : 0,
+    }
+  }, [library.data])
 
   const counts = useMemo(() => {
     const result: Record<UserBookStatus, number> = {
@@ -195,17 +214,11 @@ export function Dashboard() {
         {userBooks.isPending ? (
           <DashboardSkeleton />
         ) : userBooks.isError ? (
-          <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <span className="material-icons text-4xl text-(--ui-text-dim)" aria-hidden="true">
-              cloud_off
-            </span>
-            <div>
-              <p className="m-0 text-sm font-medium">Could not load your dashboard</p>
-              <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">
-                {userBooks.error instanceof Error ? userBooks.error.message : 'Try again in a moment.'}
-              </p>
-            </div>
-          </Card>
+          <ApiErrorCard
+            status={(userBooks.error as { status?: number })?.status}
+            message={(userBooks.error as { message?: string })?.message}
+            onRetry={() => void userBooks.refetch()}
+          />
         ) : (
           <div className="flex flex-col gap-4">
             <section
@@ -280,6 +293,41 @@ export function Dashboard() {
                 <h2 className="m-0 [font-family:var(--ui-font-signature)] text-2xl font-normal">
                   Admin Overview
                 </h2>
+
+                {!library.isPending ? (
+                  <section className="mb-4 grid gap-3 sm:grid-cols-3" aria-label="Library stats">
+                    <StatCard
+                      icon="local_library"
+                    label="Total Books"
+                    value={libraryStats.total}
+                    detail={
+                      libraryStats.total === 0
+                        ? 'No Books In The Catalog Yet'
+                        : 'Book(s) In The Catalog'
+                    }
+                  />
+                  <StatCard
+                    icon="label"
+                    label="Topics"
+                    value={libraryStats.topics.length}
+                    detail={
+                      libraryStats.topics.length === 0
+                        ? 'No Topics Yet'
+                        : 'Topic(s) Used'
+                    }
+                  />
+                  <StatCard
+                    icon="description"
+                    label="Total Pages"
+                    value={libraryStats.totalPages}
+                    detail={
+                      libraryStats.total === 0
+                        ? 'No pages yet'
+                        : `${libraryStats.avgPages} Avg. Pages/Book`
+                    }
+                  />
+                  </section>
+                ) : null}
 
                 {adminChartsError ? (
                   <Card className="flex flex-col items-center gap-2 px-6 py-10 text-center">

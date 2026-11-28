@@ -73,7 +73,7 @@ export function FormField({
 
 export function FormHint({ className, ...rest }: HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn('m-0 text-sm text-(--ui-text-dim)', className)} {...rest} />
+    <p className={cn('m-0 text-sm text-(--ui-text-dim) italic', className)} {...rest} />
   )
 }
 

@@ -142,15 +142,15 @@ export function Input({
           </span>
         )}
       </div>
-      {error ? (
-        <span id={`${fieldId}-error`} className="text-sm text-red-400" role="alert">
-          {error}
-        </span>
-      ) : hint ? (
-        <span id={`${fieldId}-hint`} className="text-sm text-(--ui-text-dim)">
-          {hint}
-        </span>
-      ) : null}
+        {error ? (
+          <span id={`${fieldId}-error`} className="text-sm text-red-400" role="alert">
+            {error}
+          </span>
+        ) : hint ? (
+          <span id={`${fieldId}-hint`} className="text-sm text-(--ui-text-dim) italic">
+            {hint}
+          </span>
+        ) : null}
     </div>
   )
 }

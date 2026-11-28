@@ -33,7 +33,13 @@ export const StarRating = forwardRef<HTMLDivElement, StarRatingProps>(function S
       className={cn(`flex flex-col gap-1.75 [font-family:var(--ui-font)]`, className)}
     >
       {label && <span className={labelClass}>{label}</span>}
-      <div className="flex items-center gap-1" aria-orientation="horizontal">
+      <div
+        className={cn(
+          'flex items-center gap-1 rounded-(--ui-radius) border border-(--ui-border) bg-black/30 p-3 [font-family:var(--ui-font)] in-data-[theme=light]:bg-white/90',
+          disabled ? 'cursor-not-allowed opacity-50' : '',
+        )}
+        aria-orientation="horizontal"
+      >
         {STARS.map((star) => (
           <button
             key={star}
@@ -43,8 +49,10 @@ export const StarRating = forwardRef<HTMLDivElement, StarRatingProps>(function S
             aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
             disabled={disabled}
             className={cn(
-              'material-icons shrink-0 text-[14px] leading-none transition-colors',
-              selected === star ? 'text-amber-400' : 'text-(--ui-text-muted)',
+              'material-icons shrink-0 text-lg leading-none transition-colors',
+              selected !== null && selected >= star
+                ? 'text-amber-400'
+                : 'text-(--ui-text-muted)',
               disabled
                 ? 'cursor-not-allowed opacity-50'
                 : 'cursor-pointer hover:text-amber-400',

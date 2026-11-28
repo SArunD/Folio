@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
+  ApiErrorCard,
   Button,
   Card,
   DataGrid,
@@ -10,6 +11,7 @@ import {
   FormRow,
   HighlightText,
   Input,
+  Loading,
   Modal,
   Pill,
   Select,
@@ -187,23 +189,25 @@ function UserDialog({
               onChange={(event) => setEmail(event.target.value)}
             />
           </FormRow>
-          <Input
-            label="New password"
-            type="password"
-            hint="Leave blank to keep the current password."
-            autoComplete="new-password"
-            value={password}
-            disabled={saving}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          <Select
-            label="Role"
-            value={role}
-            disabled={saving || isSelf}
-            hint={isSelf ? 'You cannot change your own role.' : undefined}
-            onChange={(event) => setRole(event.target.value as UserRole)}
-            options={roleOptions}
-          />
+          <FormRow>
+            <Input
+              label="New password"
+              type="password"
+              hint="Leave blank to keep the current password."
+              autoComplete="new-password"
+              value={password}
+              disabled={saving}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <Select
+              label="Role"
+              value={role}
+              disabled={saving || isSelf}
+              hint={isSelf ? 'You cannot change your own role.' : undefined}
+              onChange={(event) => setRole(event.target.value as UserRole)}
+              options={roleOptions}
+            />
+          </FormRow>
           {error && <FormError>{error}</FormError>}
         </Form>
       ) : (
@@ -276,44 +280,46 @@ function AddUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         </>
       }
     >
-      <Form id="add-user-form" onSubmit={save}>
-        <FormRow>
-          <Input
-            label="Username"
-            required
-            autoComplete="off"
-            value={username}
-            disabled={saving}
-            onChange={(event) => setUsername(event.target.value)}
-          />
-          <Input
-            label="Email"
-            type="email"
-            required
-            autoComplete="off"
-            value={email}
-            disabled={saving}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </FormRow>
-        <Input
-          label="Password"
-          type="password"
-          required
-          autoComplete="new-password"
-          value={password}
-          disabled={saving}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <Select
-          label="Role"
-          value={role}
-          disabled={saving}
-          onChange={(event) => setRole(event.target.value as UserRole)}
-          options={roleOptions}
-        />
-        {error && <FormError>{error}</FormError>}
-      </Form>
+<Form id="add-user-form" onSubmit={save}>
+          <FormRow>
+            <Input
+              label="Username"
+              required
+              autoComplete="off"
+              value={username}
+              disabled={saving}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+            <Input
+              label="Email"
+              type="email"
+              required
+              autoComplete="off"
+              value={email}
+              disabled={saving}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </FormRow>
+          <FormRow>
+            <Input
+              label="Password"
+              type="password"
+              required
+              autoComplete="new-password"
+              value={password}
+              disabled={saving}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <Select
+              label="Role"
+              value={role}
+              disabled={saving}
+              onChange={(event) => setRole(event.target.value as UserRole)}
+              options={roleOptions}
+            />
+          </FormRow>
+          {error && <FormError>{error}</FormError>}
+        </Form>
     </Modal>
   )
 }
@@ -508,27 +514,12 @@ export function Users() {
         </section>
 
         {users.isPending ? (
-          <div className="flex flex-col gap-2">
-            <p className="sr-only" role="status">
-              Loading users…
-            </p>
-            {Array.from({ length: 6 }, (_, index) => (
-              <div
-                key={index}
-                className="h-14 animate-pulse rounded-(--ui-radius) border border-(--ui-border) bg-white/4 in-data-[theme=light]:bg-zinc-900/4 motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ))}
-          </div>
+          <Loading label="Loading users…" count={6} />
         ) : users.isError ? (
-          <StatusCard
-            icon="cloud_off"
-            title="Could not load users"
-            description={
-              users.error instanceof Error ? users.error.message : 'Try again in a moment.'
-            }
-            actionLabel="Try again"
-            onAction={() => void users.refetch()}
+          <ApiErrorCard
+            status={(users.error as { status?: number })?.status}
+            message={(users.error as { message?: string })?.message}
+            onRetry={() => void users.refetch()}
           />
         ) : items.length === 0 ? (
           <StatusCard

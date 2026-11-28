@@ -33,14 +33,14 @@ const toneClasses = {
 const pillCVA = cva(
   [
     `ui-pill inline-flex max-w-full items-center justify-center rounded-full border align-middle`,
-    `[font-family:var(--ui-font)] leading-none font-medium whitespace-nowrap`,
+    `[font-family:var(--ui-font)] leading-none font-medium`,
   ],
   {
     variants: {
       size: {
-        sm: 'h-5 gap-1 px-2 text-[11px]',
-        md: 'h-6 gap-1.5 px-2.5 text-[13px]',
-        lg: 'h-7 gap-1.5 px-3 text-sm',
+        sm: 'h-5 gap-1 px-2.5 text-[11px]',
+        md: 'h-6 gap-1.5 px-3 text-[13px]',
+        lg: 'h-7 gap-1.5 px-3.5 text-sm',
       },
     },
     defaultVariants: {
@@ -116,7 +116,7 @@ export function Pill({
             {icon}
           </span>
         ))}
-      <span className="inline-flex min-w-0 items-center justify-center">{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
     </span>
   )
 }
