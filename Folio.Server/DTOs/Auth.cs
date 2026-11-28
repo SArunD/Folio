@@ -1,20 +1,22 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Folio.Server.DTOs;
 
 public sealed record AuthRequest(
     [Required] string Username,
-    [Required] string Password);
+    [Required] string Password,
+    bool RememberMe = false);
 
 public sealed record AuthResponse(
-    string AccessToken,
-    string RefreshToken,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AccessToken,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RefreshToken,
     DateTime ExpiresOn);
 
 public sealed record RefreshRequest(
-    [Required] string RefreshToken);
+    string? RefreshToken);
 
 public sealed record RefreshResponse(
-    string AccessToken,
-    string RefreshToken,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AccessToken,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RefreshToken,
     DateTime ExpiresOn);

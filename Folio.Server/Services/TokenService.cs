@@ -76,7 +76,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         var accessToken = CreateAccessToken(CreateClaims(user), expiresOn);
         var refreshToken = CreateRefreshToken();
 
-        await SaveRefreshTokenAsync(user.Id, refreshToken, DateTime.UtcNow.AddDays(3));
+        await SaveRefreshTokenAsync(user.Id, refreshToken, DateTime.UtcNow.AddDays(AuthCookies.RefreshTokenLifetimeDays));
         return new AuthResponse(accessToken, refreshToken, expiresOn);
     }
 
@@ -97,7 +97,7 @@ public sealed class TokenService(IOptions<JwtOptions> options, AppDbContext dbCo
         }
 
         var newRefreshToken = CreateRefreshToken();
-        var refreshExpiresOn = DateTime.UtcNow.AddDays(3);
+        var refreshExpiresOn = DateTime.UtcNow.AddDays(AuthCookies.RefreshTokenLifetimeDays);
 
         // Atomic rotation: only succeeds while the token is still current and unrevoked, so two
         // concurrent refreshes cannot both rotate it (the loser gets 0 rows and is rejected).

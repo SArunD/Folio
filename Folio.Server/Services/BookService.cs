@@ -148,4 +148,20 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
             info?.ImageLinks?.Thumbnail,
             volume.Id));
     }
+
+    public async Task<IReadOnlyList<GoogleBookResult>> SearchAsync(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return [];
+
+        var search = await GetFromGoogleAsync<GoogleVolumesResponse>($"volumes?q={Uri.EscapeDataString(query.Trim())}");
+        return search?.Items?
+            .Select(v => new GoogleBookResult(
+                v.Id,
+                v.VolumeInfo?.Title,
+                v.VolumeInfo?.Authors ?? [],
+                v.VolumeInfo?.Categories ?? [],
+                v.VolumeInfo?.ImageLinks?.Thumbnail,
+                v.VolumeInfo?.PublishedDate))
+            .ToList() ?? [];
+    }
 }

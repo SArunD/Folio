@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@source '../packages/ui/src';
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}

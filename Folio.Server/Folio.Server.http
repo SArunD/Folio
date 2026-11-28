@@ -1,4 +1,4 @@
-@host = http://localhost:5179
+@host = http://localhost:5001
 @Auth = Authorization: Bearer {{login.response.body.accessToken}}
 @Json = Content-Type: application/json
 
@@ -79,6 +79,18 @@ PATCH {{host}}/api/users/{{registerReader.response.body.id}}/role
 {
     "role": "Admin"
 }
+
+# ============================================================================
+# ADMIN
+# ============================================================================
+
+### Get all refresh tokens (admin)
+GET {{host}}/api/admin/refresh-tokens
+{{Auth}}
+
+### Revoke a refresh token (admin)
+POST {{host}}/api/admin/refresh-tokens/1/revoke
+{{Auth}}
 
 # ============================================================================
 # BOOKS

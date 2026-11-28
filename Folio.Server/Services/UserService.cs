@@ -62,6 +62,13 @@ public sealed class UserService(AppDbContext context) : IUserService
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null) return false;
 
+        await _context.UserBooks
+            .Where(ub => ub.UserId == id)
+            .ExecuteDeleteAsync();
+        await _context.RefreshTokens
+            .Where(t => t.UserId == id)
+            .ExecuteDeleteAsync();
+
         _context.Users.Remove(user);
         await _context.SaveChangesAsync();
         return true;

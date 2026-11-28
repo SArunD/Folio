@@ -1,0 +1,15 @@
+{
+  "name": "@sarund/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.107.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  }
+}
