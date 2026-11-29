@@ -15,8 +15,24 @@ RUN npm install -g pnpm@12.18.0 && pnpm install && pnpm exec tsc -b && pnpm exec
 # Runtime stage: minimal Alpine ASP.NET runtime (ICU)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
 WORKDIR /app
-RUN apk add --no-cache icu-libs
-COPY --from=build /app/publish .
-COPY --from=client-build /app/Folio.Server/wwwroot/ /app/wwwroot
-ENV ASPNETCORE_ENVIRONMENT=Production DOTNET_RUNNING_IN_CONTAINER=true DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
-ENTRYPOINT ["sh","-c","export ASPNETCORE_URLS=\"http://+:${PORT:-5000}\";dotnet Folio.Server.dll"]
+RUN apk add --no-cache icu-libs \
+    && addgroup -g 1000 -S folio \
+    && adduser -u 1000 -S folio -G folio \
+    && mkdir -p /app/keys /app/wwwroot \
+    && chown -R folio:folio /app
+
+COPY --from=build --chown=folio:folio /app/publish .
+COPY --from=client-build --chown=folio:folio /app/Folio.Server/wwwroot/ /app/wwwroot
+
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    ASPNETCORE_URLS=http://+:5000
+
+USER folio:folio
+
+EXPOSE 5000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:5000/health || exit 1
+
+ENTRYPOINT ["dotnet", "Folio.Server.dll"]

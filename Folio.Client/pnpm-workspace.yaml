@@ -1,2 +1,6 @@
 packages:
   - "packages/*"
+
+overrides:
+  # GHSA-g3hv-75wg-m249: minimatch DoS via glob parts amplification (fixed in 11.0.1).
+  minimatch: ">=11.0.1"

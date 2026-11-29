@@ -435,7 +435,7 @@ function BookDialog({
           className="text-(--ui-accent) underline underline-offset-2"
           href={book.thumbnail}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
         >
           Open cover
         </a>

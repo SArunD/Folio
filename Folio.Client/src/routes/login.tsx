@@ -141,7 +141,7 @@ function LoginForm() {
     <Card className="w-full px-5 py-5.5 max-[520px]:px-5.5 max-[520px]:py-7">
       <header className="mb-4.5">
         <h1 className="m-0 mb-1 [font-family:var(--ui-font-signature)] text-2xl font-normal">
-          Sign in
+          Sign In
         </h1>
         <p className="m-0 text-sm text-[#9ca3af] in-data-[theme=light]:text-[#64748b]">
           Pick up where you left off.

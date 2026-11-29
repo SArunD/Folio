@@ -117,8 +117,8 @@ function UserDialog({
       return
     }
 
-    if (password && password.length < 8) {
-      setError('Password must be at least 8 characters.')
+    if (password && password.length < 12) {
+      setError('Password must be at least 12 characters.')
       return
     }
 
@@ -236,8 +236,8 @@ function AddUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!username.trim() || !email.trim() || password.length < 8) {
-      setError('Username, email, and a password of at least 8 characters are required.')
+    if (!username.trim() || !email.trim() || password.length < 12) {
+      setError('Username, email, and a password of at least 12 characters are required.')
       return
     }
 

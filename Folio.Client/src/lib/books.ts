@@ -20,5 +20,14 @@ export interface GoogleBookResult {
 
 export function coverUrl(url: string | null) {
   if (!url) return null
-  return url.replace(/^http:\/\//i, 'https://')
+
+  // Only allow http(s) URLs; reject javascript:, data:, and other schemes.
+  const normalized = url.trim().replace(/^http:\/\//i, 'https://')
+  try {
+    const parsed = new URL(normalized, window.location.origin)
+    if (parsed.protocol !== 'https:') return null
+    return parsed.toString()
+  } catch {
+    return null
+  }
 }

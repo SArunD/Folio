@@ -25,6 +25,11 @@ builder.Services.Configure<JwtOptions>(jwtSection);
 var jwt = jwtSection.Get<JwtOptions>()
     ?? throw new InvalidOperationException("JwtOptions configuration is missing or invalid.");
 
+if (string.IsNullOrWhiteSpace(jwt.SecretKey) || Encoding.UTF8.GetBytes(jwt.SecretKey).Length < 32)
+{
+    throw new InvalidOperationException("JwtOptions.SecretKey must be configured with at least 32 bytes (e.g. a 44-character base64 string).");
+}
+
 // 2. App Services
 builder.Services.AddApplicationServices();
 
@@ -78,6 +83,18 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Global per-IP limit for every endpoint (defense in depth against scraping/abuse).
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = 120,
+                QueueLimit = 0
+            }));
+
     options.AddPolicy("auth", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -93,26 +110,43 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Trust the default trusted networks / proxies; do not clear them.
 });
 
 // 9. App Config
 var app = builder.Build();
+
+// 10. Development Tooling
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // Serves raw OpenAPI JSON at /openapi/v1.json
 }
+
+// 11. Security Headers
+app.Use(async (context, next) =>
+{
+    var csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://books.google.com https://*.googleusercontent.com; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';";
+    context.Response.Headers["Content-Security-Policy"] = csp;
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer-when-downgrade";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()";
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload";
+    }
+    await next();
+});
+
+// 12. Request Pipeline
 app.UseForwardedHeaders();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
+app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 app.MapHealthChecks("/health");
 
