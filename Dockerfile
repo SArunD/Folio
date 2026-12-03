@@ -1,38 +1,65 @@
-# .NET SDK build stage: restore + publish
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
-WORKDIR /app
+# 1. Backend Build (.NET 11)
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
+WORKDIR /src
+
+# Disable telemetry and skip first-time setup during build
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+# Restore NuGet dependencies first to cache this layer
 COPY Folio.Server/Folio.Server.csproj ./Folio.Server/
 RUN dotnet restore ./Folio.Server/Folio.Server.csproj
+
+# Copy server source and publish Release binaries without native AppHost
 COPY Folio.Server/ ./Folio.Server/
-RUN dotnet publish ./Folio.Server/Folio.Server.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish ./Folio.Server/Folio.Server.csproj \
+    -c Release \
+    -o /app/publish \
+    --no-restore \
+    -p:UseAppHost=false
 
-# Client build stage: Vite + pnpm (Alpine)
+# 2. Frontend Build (React + Vite + pnpm)
 FROM node:22-alpine AS client-build
-WORKDIR /app/Folio.Client
+WORKDIR /src/Folio.Client
+
+# Enable Corepack to use the exact pnpm version from package.json
+RUN corepack enable
+
+# Install dependencies from lockfile first to cache node_modules
+COPY Folio.Client/package.json Folio.Client/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# Type-check and compile production assets into /src/Folio.Server/wwwroot
 COPY Folio.Client/ ./
-RUN npm install -g pnpm@12.18.0 && pnpm install && pnpm exec tsc -b && pnpm exec vite build
+RUN pnpm exec tsc -b && pnpm exec vite build
 
-# Runtime stage: minimal Alpine ASP.NET runtime (ICU)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+# 3. Production Runtime (Hardened ASP.NET 11 Alpine)
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine AS runtime
 WORKDIR /app
+
+# Install ICU globalization libs and isolate writable /app/keys directory
 RUN apk add --no-cache icu-libs \
-    && addgroup -g 1000 -S folio \
-    && adduser -u 1000 -S folio -G folio \
     && mkdir -p /app/keys /app/wwwroot \
-    && chown -R folio:folio /app
+    && chown -R $APP_UID:$APP_UID /app/keys \
+    && chmod 700 /app/keys
 
-COPY --from=build --chown=folio:folio /app/publish .
-COPY --from=client-build --chown=folio:folio /app/Folio.Server/wwwroot/ /app/wwwroot
+# Copy app binaries and static assets as root-owned read-only files
+COPY --from=build --chown=root:root --chmod=555 /app/publish ./
+COPY --from=client-build --chown=root:root --chmod=555 /src/Folio.Server/wwwroot/ ./wwwroot/
 
+# Set production runtime variables and disable diagnostics/telemetry
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    DOTNET_RUNNING_IN_CONTAINER=true \
+    ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
-    ASPNETCORE_URLS=http://+:5000
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_EnableDiagnostics=0
 
-USER folio:folio
+# Run as built-in unprivileged user (UID 1654) on port 8080
+USER $APP_UID
+EXPOSE 8080
 
-EXPOSE 5000
+# Check container health over IPv4 loopback
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:5000/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/health || exit 1
 
 ENTRYPOINT ["dotnet", "Folio.Server.dll"]
