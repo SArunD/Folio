@@ -7,7 +7,7 @@ public sealed class UserService(AppDbContext context) : IUserService
     private readonly AppDbContext _context = context;
     
     private static UserResponse Map(User user) =>
-        new(user.Id, user.Username, user.Email, user.Role, user.CreatedAt);
+        new(user.Id, user.Username, user.Email, user.Role, user.CreatedAt, user.UpdatedAt);
 
     public async Task<UserResponse?> GetAsync(Guid id)
     {
@@ -24,7 +24,8 @@ public sealed class UserService(AppDbContext context) : IUserService
                 user.Username,
                 user.Email,
                 user.Role,
-                user.CreatedAt))
+                user.CreatedAt,
+                user.UpdatedAt))
             .ToListAsync();
 
     public async Task<UserResponse?> CreateAsync(CreateUserRequest request)

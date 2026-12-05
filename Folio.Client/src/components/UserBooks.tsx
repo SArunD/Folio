@@ -522,6 +522,7 @@ function UserBookDialog({
             <Select
               label="Status"
               value={form.status}
+              required
               disabled={saving}
               onChange={(event) =>
                 setForm((current) => ({
@@ -538,6 +539,7 @@ function UserBookDialog({
               label="Current page"
               type="number"
               min={0}
+              required
               value={form.currentPage}
               disabled={saving}
               onChange={(event) =>
@@ -699,16 +701,17 @@ function AddUserBookDialog({
                  label: `${book.title}${book.author ? ` — ${book.author}` : ''}`,
                }))}
              />
-             <Select
-               label="Status"
-               value={status}
-               disabled={saving}
-               onChange={(event) => setStatus(event.target.value as UserBookStatus)}
-               options={userBookStatuses.map((option) => ({
-                 value: option,
-                 label: userBookStatusLabels[option],
-               }))}
-             />
+              <Select
+                label="Status"
+                value={status}
+                required
+                disabled={saving}
+                onChange={(event) => setStatus(event.target.value as UserBookStatus)}
+                options={userBookStatuses.map((option) => ({
+                  value: option,
+                  label: userBookStatusLabels[option],
+                }))}
+              />
            </FormRow>
            {error && <FormError>{error}</FormError>}
          </Form>

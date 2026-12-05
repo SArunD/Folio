@@ -23,7 +23,8 @@ public sealed record UserResponse(
     string Username,
     string Email,
     Role Role,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    DateTime UpdatedAt);
 
 public sealed record SetRoleRequest(
     Role Role);
