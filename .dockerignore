@@ -8,7 +8,7 @@
 # Secrets & Environment Variables
 **/.env
 **/.env.*
-!**/.env.example
+**/*Development.json
 **/*.pem
 **/*.key
 **/*.crt

@@ -16,6 +16,14 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
     private static int? ParseYear(string? publishedDate) =>
         publishedDate is { Length: >= 4 } && int.TryParse(publishedDate[..4], out var year) ? year : null;
 
+    private static string[] ParseTopics(string[]? categories) =>
+        categories?
+            .SelectMany(category => category.Split(
+                [',', '/'],
+                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray() ?? [];
+
     private async Task<Book?> FindExistingAsync(string? volumeId)
     {
         if (string.IsNullOrWhiteSpace(volumeId)) return null;
@@ -132,6 +140,9 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
         return true;
     }
 
+    public Task<bool> IsImportedAsync(string googleVolumeId) =>
+        _context.Books.AnyAsync(book => book.GoogleVolumeId == googleVolumeId);
+
     public async Task<BookResponse?> ImportAsync(string? volumeId, string? isbn, string? title, string? author)
     {
         var volume = await FindVolumeAsync(volumeId, isbn, title, author);
@@ -142,7 +153,7 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
             info?.Title ?? "Unknown",
             info?.Authors is { Length: > 0 } authors ? string.Join(", ", authors) : null,
             info?.PageCount ?? 0,
-            info?.Categories ?? [],
+            ParseTopics(info?.Categories),
             ParseYear(info?.PublishedDate),
             info?.Description,
             info?.ImageLinks?.Thumbnail,
@@ -154,14 +165,27 @@ public sealed class BookService(AppDbContext dbContext, HttpClient http, IConfig
         if (string.IsNullOrWhiteSpace(query)) return [];
 
         var search = await GetFromGoogleAsync<GoogleVolumesResponse>($"volumes?q={Uri.EscapeDataString(query.Trim())}");
-        return search?.Items?
+        var volumes = search?.Items?
+            .DistinctBy(volume => volume.Id)
+            .ToArray() ?? [];
+        if (volumes.Length == 0) return [];
+
+        var volumeIds = volumes.Select(volume => volume.Id).ToArray();
+        var importedIds = await _context.Books
+            .AsNoTracking()
+            .Where(book => book.GoogleVolumeId != null && volumeIds.Contains(book.GoogleVolumeId))
+            .Select(book => book.GoogleVolumeId!)
+            .ToHashSetAsync();
+
+        return volumes
             .Select(v => new GoogleBookResult(
                 v.Id,
                 v.VolumeInfo?.Title,
                 v.VolumeInfo?.Authors ?? [],
                 v.VolumeInfo?.Categories ?? [],
                 v.VolumeInfo?.ImageLinks?.Thumbnail,
-                v.VolumeInfo?.PublishedDate))
-            .ToList() ?? [];
+                v.VolumeInfo?.PublishedDate,
+                importedIds.Contains(v.Id)))
+            .ToArray();
     }
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -65,6 +66,35 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var identity = context.Principal?.Identity as ClaimsIdentity;
+                if (identity is null ||
+                    !Guid.TryParse(context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+                {
+                    context.Fail("Token does not contain a valid user ID.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var role = await dbContext.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId)
+                    .Select(user => (Role?)user.Role)
+                    .SingleOrDefaultAsync();
+                if (role is null)
+                {
+                    context.Fail("User account no longer exists.");
+                    return;
+                }
+
+                foreach (var claim in identity.FindAll(ClaimTypes.Role).ToArray())
+                {
+                    identity.RemoveClaim(claim);
+                }
+
+                identity.AddClaim(new Claim(ClaimTypes.Role, role.Value.ToString()));
             }
         };
     });

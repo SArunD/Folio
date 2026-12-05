@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Folio.Server.Controllers;
@@ -39,8 +38,15 @@ public sealed class BooksController(IBookService bookService) : ControllerBase
     }
 
     [HttpPost("import")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookResponse>> Import([FromQuery] string? volumeId, [FromQuery] string? isbn, [FromQuery] string? title, [FromQuery] string? author)
     {
+        if (!string.IsNullOrWhiteSpace(volumeId) &&
+            await _bookService.IsImportedAsync(volumeId.Trim()))
+        {
+            return Conflict("This book is already in the library.");
+        }
+
         try
         {
             var book = await _bookService.ImportAsync(volumeId, isbn, title, author);

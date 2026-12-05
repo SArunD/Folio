@@ -22,6 +22,7 @@
     "@sarund/ui": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-router": "^1.170.46",
+    "dompurify": "^3.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

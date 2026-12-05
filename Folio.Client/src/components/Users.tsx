@@ -1,8 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
   ApiErrorCard,
+  Avatar,
   Button,
   Card,
   DataGrid,
@@ -10,11 +11,15 @@ import {
   FormError,
   FormRow,
   HighlightText,
+  IconButton,
   Input,
   Loading,
   Modal,
   Pill,
+  PillContainer,
   Select,
+  ToggleBar,
+  ToggleBarItem,
   type DataGridAction,
   type DataGridColumnSpec,
 } from '@sarund/ui'
@@ -31,15 +36,6 @@ function formatDate(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
-}
-
-function initials(username: string) {
-  return username
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('') || '?'
 }
 
 function StatusCard({
@@ -109,7 +105,7 @@ function UserDialog({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!username.trim() || !email.trim()) {
@@ -233,7 +229,7 @@ function AddUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!username.trim() || !email.trim() || password.length < 12) {
@@ -332,8 +328,24 @@ export function Users() {
   const [pageSize, setPageSize] = useStoredState('folio-users-page-size', 10, {
     storage: 'session',
   })
+  const [view, setView] = useState<'pills' | 'table'>(() => {
+    try {
+      return localStorage.getItem('folio-users-view') === 'table' ? 'table' : 'pills'
+    } catch {
+      return 'pills'
+    }
+  })
   const currentUser = useUser()
   const users = useQuery(api.get<UserAccount[]>(['users'], '/users'))
+
+  function changeView(next: 'pills' | 'table') {
+    setView(next)
+    try {
+      localStorage.setItem('folio-users-view', next)
+    } catch {
+      // The view switch still works when storage is unavailable.
+    }
+  }
 
   const items = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -380,9 +392,7 @@ export function Users() {
         searchable: true,
         cell: (account) => (
           <div className="flex items-center gap-3">
-            <span className="flex size-8 flex-none items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-accent)/12 text-[11px] font-medium text-(--ui-accent)">
-              {initials(account.username)}
-            </span>
+            <Avatar name={account.username} size="sm" />
             <div className="min-w-0">
               <div className="truncate font-medium">
                 <HighlightText text={account.username} terms={[search]} />
@@ -443,9 +453,30 @@ export function Users() {
             <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
           </div>
 
-          <Button icon="person_add" size="sm" onClick={() => setAdding(true)}>
-            Add User
-          </Button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button icon="person_add" size="sm" onClick={() => setAdding(true)}>
+              Add User
+            </Button>
+            <ToggleBar label="User view">
+              {(
+                [
+                  ['pills', 'Pill View', 'view_list'],
+                  ['table', 'Table View', 'table_rows'],
+                ] as const
+              ).map(([mode, label, icon]) => (
+                <ToggleBarItem
+                  key={mode}
+                  size="sm"
+                  aria-label={label}
+                  tooltip={label}
+                  active={view === mode}
+                  onClick={() => changeView(mode)}
+                >
+                  <span className="material-icons">{icon}</span>
+                </ToggleBarItem>
+              ))}
+            </ToggleBar>
+          </div>
         </header>
 
         <section
@@ -537,6 +568,71 @@ export function Users() {
                   }
                 : () => setAdding(true)
             }
+          />
+        ) : view === 'pills' ? (
+          <PillContainer
+            items={items}
+            getKey={(account) => account.id}
+            renderAvatar={(account) => (
+              <Avatar name={account.username} size="md" />
+            )}
+            renderContent={(account) => (
+              <>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-medium">
+                    <HighlightText text={account.username} terms={[search]} />
+                  </span>
+                  {account.id === currentUser?.id && (
+                    <span className="flex-none text-[10px] tracking-widest text-(--ui-text-dim) uppercase">
+                      You
+                    </span>
+                  )}
+                </div>
+                <div className="truncate text-xs text-(--ui-text-dim)">
+                  <HighlightText text={account.email} terms={[search]} />
+                </div>
+                <dl className="mt-0.5 flex min-w-0 text-[10px] text-(--ui-text-dim)">
+                  <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                    <dt className="shrink-0">Created -</dt>
+                    <dd className="m-0 min-w-0 truncate">
+                      <time
+                        dateTime={account.createdAt}
+                        title={formatDate(account.createdAt)}
+                      >
+                        {formatDate(account.createdAt)}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            )}
+            renderActions={(account) => (
+              <>
+                <IconButton
+                  size="sm"
+                  aria-label={`Edit ${account.username}`}
+                  className="hover:text-(--ui-accent)"
+                  onClick={() => setDialog({ account, mode: 'edit' })}
+                >
+                  <span className="material-icons">edit</span>
+                </IconButton>
+                {account.id !== currentUser?.id && (
+                  <IconButton
+                    size="sm"
+                    aria-label={`Delete ${account.username}`}
+                    className="hover:text-red-500"
+                    onClick={() => setDialog({ account, mode: 'delete' })}
+                  >
+                    <span className="material-icons">delete_outline</span>
+                  </IconButton>
+                )}
+              </>
+            )}
+            renderTrailing={(account) => (
+              <Pill size="sm" tone={account.role === 'Admin' ? 'accent' : 'neutral'}>
+                {account.role}
+              </Pill>
+            )}
           />
         ) : (
           <DataGrid

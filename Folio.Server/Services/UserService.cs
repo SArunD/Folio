@@ -16,14 +16,16 @@ public sealed class UserService(AppDbContext context) : IUserService
     }
 
     public async Task<IReadOnlyList<UserResponse>> GetAllAsync()
-    {
-        var users = await _context.Users
+        => await _context.Users
             .AsNoTracking()
             .OrderBy(u => u.Username)
+            .Select(user => new UserResponse(
+                user.Id,
+                user.Username,
+                user.Email,
+                user.Role,
+                user.CreatedAt))
             .ToListAsync();
-
-        return users.Select(Map).ToList();
-    }
 
     public async Task<UserResponse?> CreateAsync(CreateUserRequest request)
     {

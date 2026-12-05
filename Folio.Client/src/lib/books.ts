@@ -16,6 +16,15 @@ export interface GoogleBookResult {
   categories: string[] | null
   thumbnail: string | null
   publishedDate: string | null
+  isImported: boolean
+}
+
+export function parseTopics(value: string) {
+  return [...new Set(value.split(/[,/]+/).map((topic) => topic.trim()).filter(Boolean))]
+}
+
+export function normalizeTopics(topics: readonly string[]) {
+  return [...new Set(topics.flatMap(parseTopics))]
 }
 
 export function coverUrl(url: string | null) {

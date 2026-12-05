@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
@@ -78,7 +78,10 @@ function StatusBadge({
   const meta = statusMeta[status]
 
   return (
-    <Pill tone={meta.tone} className={className}>
+    <Pill
+      tone={meta.tone}
+      className={cn('w-max max-w-none whitespace-nowrap', className)}
+    >
       {userBookStatusLabels[status]}
     </Pill>
   )
@@ -360,7 +363,7 @@ function UserBookDialog({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const currentPage = Number.parseInt(form.currentPage, 10) || 0
@@ -627,7 +630,7 @@ function AddUserBookDialog({
 
   const available = (books.data ?? []).filter((book) => !existingBookIds.has(book.id))
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!bookId) {
       setError('Choose a book to add.')

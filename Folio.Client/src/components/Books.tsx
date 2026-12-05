@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import DOMPurify from 'dompurify'
+import { useMemo, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
@@ -24,7 +25,13 @@ import {
 } from '@sarund/ui'
 import { api } from '../lib/api'
 import { useUser } from '../lib/auth'
-import { coverUrl, type Book, type GoogleBookResult } from '../lib/books'
+import {
+  coverUrl,
+  normalizeTopics,
+  parseTopics,
+  type Book,
+  type GoogleBookResult,
+} from '../lib/books'
 
 /* ── View preference ─────────────────────────────────────────────────────── */
 
@@ -115,22 +122,26 @@ function colorFor(topic: string) {
 }
 
 function TopicPills({ topics, max }: { topics: string[]; max?: number }) {
-  const limit = max ?? topics.length
+  const normalizedTopics = normalizeTopics(topics)
+  const limit = max ?? normalizedTopics.length
 
   return (
     <div className="flex flex-wrap gap-1">
-      {topics.slice(0, limit).map((topic) => (
+      {normalizedTopics.slice(0, limit).map((topic) => (
         <Pill
           key={topic}
           title={topic}
-          className={cn('max-w-40 truncate', colorFor(topic))}
+          className={cn(
+            'max-w-40 min-w-0 [&>span:last-child]:truncate [&>span:last-child]:whitespace-nowrap',
+            colorFor(topic),
+          )}
         >
           {topic}
         </Pill>
       ))}
-      {topics.length > limit && (
+      {normalizedTopics.length > limit && (
         <span className="px-1 text-[11px] text-(--ui-text-dim)">
-          +{topics.length - limit}
+          +{normalizedTopics.length - limit}
         </span>
       )}
     </div>
@@ -277,7 +288,7 @@ const formFields: {
   { key: 'author', label: 'Author' },
   { key: 'pageCount', label: 'Page count', type: 'number', min: 0 },
   { key: 'publishedYear', label: 'Published year', type: 'number' },
-  { key: 'topics', label: 'Topics', hint: 'Comma separated' },
+  { key: 'topics', label: 'Topics', hint: 'Comma or slash separated' },
   { key: 'thumbnail', label: 'Thumbnail URL' },
 ]
 
@@ -324,7 +335,7 @@ function BookDialog({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!form.title.trim()) {
       setError('Title is required.')
@@ -339,10 +350,7 @@ function BookDialog({
         publishedYear: form.publishedYear.trim()
           ? Number.parseInt(form.publishedYear, 10)
           : null,
-        topics: form.topics
-          .split(',')
-          .map((topic) => topic.trim())
-          .filter(Boolean),
+        topics: parseTopics(form.topics),
         description: form.description.trim(),
         thumbnail: form.thumbnail.trim(),
       }),
@@ -476,9 +484,14 @@ function BookDialog({
             {book.topics.length > 0 && <TopicPills topics={book.topics} />}
 
             {book.description && (
-              <p className="m-0 text-sm/relaxed text-(--ui-text-dim)">
-                {book.description}
-              </p>
+              <div
+                className="space-y-3 text-sm/relaxed text-(--ui-text-dim) [&_p]:m-0"
+                dangerouslySetInnerHTML={{
+                  __html: DOMPurify.sanitize(book.description, {
+                    USE_PROFILES: { html: true },
+                  }),
+                }}
+              />
             )}
 
             <dl className="m-0 grid grid-cols-2 gap-3">
@@ -564,7 +577,7 @@ function AddBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
     )
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!form.title.trim()) {
       setError('Title is required.')
@@ -581,7 +594,7 @@ function AddBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         publishedYear: form.publishedYear.trim()
           ? Number.parseInt(form.publishedYear, 10)
           : null,
-        topics: form.topics.split(',').map((topic) => topic.trim()).filter(Boolean),
+        topics: parseTopics(form.topics),
         description: form.description.trim() || null,
         thumbnail: form.thumbnail.trim() || null,
       })
@@ -635,7 +648,7 @@ function AddBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   )
 }
 
-/* ── Import book dialog (all users) ─────────────────────────────────────── */
+/* ── Import book dialog (admins only) ───────────────────────────────────── */
 
 function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [query, setQuery] = useState('')
@@ -654,7 +667,7 @@ function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
     })
   }
 
-  async function handleSearch(event?: FormEvent) {
+  async function handleSearch(event?: SubmitEvent<HTMLFormElement>) {
     event?.preventDefault()
     if (!query.trim()) return
 
@@ -752,12 +765,18 @@ function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
               <div
                 key={volume.id}
                 className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-(--ui-radius) border p-3 transition-colors',
-                  isSelected
+                  'flex items-center gap-3 rounded-(--ui-radius) border p-3 transition-colors',
+                  volume.isImported
+                    ? 'cursor-not-allowed opacity-65'
+                    : 'cursor-pointer',
+                  volume.isImported
+                    ? 'border-emerald-400'
+                    : isSelected
                     ? 'border-(--ui-accent) ring-1 ring-(--ui-accent)'
                     : 'border-(--ui-border) hover:border-(--ui-text-muted)',
                 )}
                 onClick={(event) => {
+                  if (volume.isImported) return
                   if ((event.target as HTMLElement).closest('input[type=checkbox]')) return
                   toggleSelection(volume.id)
                 }}
@@ -766,6 +785,7 @@ function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
                 <input
                   type="checkbox"
                   checked={isSelected}
+                  disabled={volume.isImported}
                   onChange={(event) => {
                     event.stopPropagation()
                     toggleSelection(volume.id)
@@ -801,16 +821,17 @@ function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
                   )}
                 </div>
                 {volume.categories && volume.categories.length > 0 && (
-                  <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  <div className="ml-auto flex max-w-[45%] min-w-0 flex-wrap items-center justify-end gap-1">
                     {volume.categories
-                      .flatMap((category) =>
-                        category.split(',').map((topic) => topic.trim()).filter(Boolean),
-                      )
+                      .flatMap((category) => parseTopics(category))
                       .map((topic) => (
                         <Pill
                           key={topic}
                           title={topic}
-                          className={colorFor(topic)}
+                          className={cn(
+                            'max-w-full min-w-0 [&>span:last-child]:truncate [&>span:last-child]:whitespace-nowrap',
+                            colorFor(topic),
+                          )}
                         >
                           {topic}
                         </Pill>
@@ -846,8 +867,8 @@ export function Books() {
 
   const topics = useMemo(
     () =>
-      [...new Set((books.data ?? []).flatMap((book) => book.topics))].sort((a, b) =>
-        a.localeCompare(b),
+      [...new Set((books.data ?? []).flatMap((book) => normalizeTopics(book.topics)))].sort(
+        (a, b) => a.localeCompare(b),
       ),
     [books.data],
   )
@@ -857,7 +878,7 @@ export function Books() {
 
     return (books.data ?? []).filter(
       (book) =>
-        (topicFilter === 'all' || book.topics.includes(topicFilter)) &&
+        (topicFilter === 'all' || normalizeTopics(book.topics).includes(topicFilter)) &&
         (!term ||
           book.title.toLowerCase().includes(term) ||
           (book.author ?? '').toLowerCase().includes(term)),
@@ -957,9 +978,11 @@ export function Books() {
                 Add Book
               </Button>
             )}
-            <Button icon="import_export" size="sm" onClick={() => setImportDialog(true)}>
-              Import Book
-            </Button>
+            {canEdit && (
+              <Button icon="import_export" size="sm" onClick={() => setImportDialog(true)}>
+                Import Book
+              </Button>
+            )}
             <ToggleBar label="Book view">
               {(
                 [
