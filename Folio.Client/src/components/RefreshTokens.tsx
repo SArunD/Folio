@@ -223,8 +223,8 @@ export function RefreshTokens() {
   const summary = () => {
     if (tokens.isPending) return 'Loading refresh tokens…'
     if (total === 0) return 'No refresh tokens found.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'token' : 'tokens'}`
-    return `${total} ${total === 1 ? 'token' : 'tokens'} · ${counts.Active} active · ${counts.Expired} expired · ${counts.Revoked} revoked`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'Token' : 'Tokens'}`
+    return `${total} ${total === 1 ? 'Token' : 'Tokens'} · ${counts.Active} Active · ${counts.Expired} Expired · ${counts.Revoked} Revoked`
   }
 
   return (
@@ -240,7 +240,7 @@ export function RefreshTokens() {
           <ToggleBar label="Refresh token view" className="self-start sm:self-auto">
             {(
               [
-                ['pills', 'Pill View', 'view_list'],
+                ['pills', 'Pill View', 'featured_play_list'],
                 ['table', 'Table View', 'table_rows'],
               ] as const
             ).map(([mode, label, icon]) => (

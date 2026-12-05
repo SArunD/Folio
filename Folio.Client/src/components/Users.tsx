@@ -418,7 +418,7 @@ export function Users() {
         searchable: true,
         width: '8rem',
         cell: (account) => (
-          <Pill tone={account.role === 'Admin' ? 'accent' : 'neutral'}>
+          <Pill tone={account.role === 'Admin' ? 'accent' : 'info'}>
             {account.role}
           </Pill>
         ),
@@ -438,8 +438,8 @@ export function Users() {
   const summary = () => {
     if (users.isPending) return 'Loading users…'
     if (total === 0) return 'No users found.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'user' : 'users'}`
-    return `${total} ${total === 1 ? 'user' : 'users'} · ${adminCount} ${adminCount === 1 ? 'admin' : 'admins'}`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'User' : 'Users'}`
+    return `${total} ${total === 1 ? 'User' : 'Users'} · ${adminCount} ${adminCount === 1 ? 'Admin' : 'Admins'}`
   }
 
   return (
@@ -460,7 +460,7 @@ export function Users() {
             <ToggleBar label="User view">
               {(
                 [
-                  ['pills', 'Pill View', 'view_list'],
+                  ['pills', 'Pill View', 'featured_play_list'],
                   ['table', 'Table View', 'table_rows'],
                 ] as const
               ).map(([mode, label, icon]) => (
@@ -629,7 +629,7 @@ export function Users() {
               </>
             )}
             renderTrailing={(account) => (
-              <Pill size="sm" tone={account.role === 'Admin' ? 'accent' : 'neutral'}>
+              <Pill size="sm" tone={account.role === 'Admin' ? 'accent' : 'info'}>
                 {account.role}
               </Pill>
             )}

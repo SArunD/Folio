@@ -1,4 +1,3 @@
-import DOMPurify from 'dompurify'
 import { useMemo, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
@@ -286,7 +285,7 @@ const formFields: {
 }[] = [
   { key: 'title', label: 'Title', required: true },
   { key: 'author', label: 'Author' },
-  { key: 'pageCount', label: 'Page count', type: 'number', min: 0 },
+  { key: 'pageCount', label: 'Page count', type: 'number', min: 0, required: true },
   { key: 'publishedYear', label: 'Published year', type: 'number' },
   { key: 'topics', label: 'Topics', hint: 'Comma or slash separated' },
   { key: 'thumbnail', label: 'Thumbnail URL' },
@@ -339,6 +338,10 @@ function BookDialog({
     event.preventDefault()
     if (!form.title.trim()) {
       setError('Title is required.')
+      return
+    }
+    if (!form.pageCount.trim()) {
+      setError('Page count is required.')
       return
     }
 
@@ -486,11 +489,7 @@ function BookDialog({
             {book.description && (
               <div
                 className="space-y-3 text-sm/relaxed text-(--ui-text-dim) [&_p]:m-0"
-                dangerouslySetInnerHTML={{
-                  __html: DOMPurify.sanitize(book.description, {
-                    USE_PROFILES: { html: true },
-                  }),
-                }}
+                dangerouslySetInnerHTML={{ __html: book.description }}
               />
             )}
 
@@ -581,6 +580,10 @@ function AddBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
     event.preventDefault()
     if (!form.title.trim()) {
       setError('Title is required.')
+      return
+    }
+    if (!form.pageCount.trim()) {
+      setError('Page count is required.')
       return
     }
 

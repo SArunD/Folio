@@ -852,11 +852,11 @@ export function UserBooks() {
   const summary = () => {
     if (userBooks.isPending) return 'Loading your books…'
     if (total === 0) return 'No books on your shelf yet.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'book' : 'books'}`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'Book' : 'Books'}`
     const parts = userBookStatuses
       .filter((status) => counts[status] > 0)
-      .map((status) => `${counts[status]} ${userBookStatusLabels[status].toLowerCase()}`)
-    return `${total} ${total === 1 ? 'book' : 'books'} · ${parts.join(' · ')}`
+      .map((status) => `${counts[status]} ${userBookStatusLabels[status]}`)
+    return `${total} ${total === 1 ? 'Book' : 'Books'} · ${parts.join(' · ')}`
   }
 
   return (
