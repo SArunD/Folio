@@ -155,7 +155,21 @@ if (app.Environment.IsDevelopment())
 // 11. Security Headers
 app.Use(async (context, next) =>
 {
-    var csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://books.google.com https://*.googleusercontent.com; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';";
+    var csp = string.Join(" ",
+        "default-src 'none';",
+        "script-src 'self';",
+        "style-src 'self' https://fonts.googleapis.com;",
+        "img-src 'self' data: https://books.google.com https://*.googleusercontent.com;",
+        "connect-src 'self';",
+        "font-src 'self' https://fonts.gstatic.com;",
+        "manifest-src 'self';",
+        "worker-src 'self';",
+        "object-src 'none';",
+        "frame-ancestors 'none';",
+        "base-uri 'none';",
+        "form-action 'self';",
+        "upgrade-insecure-requests;"
+    );
     context.Response.Headers["Content-Security-Policy"] = csp;
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";

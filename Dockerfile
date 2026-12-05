@@ -26,7 +26,8 @@ WORKDIR /src/Folio.Client
 RUN corepack enable
 
 # Install dependencies from lockfile first to cache node_modules
-COPY Folio.Client/package.json Folio.Client/pnpm-lock.yaml ./
+COPY Folio.Client/package.json Folio.Client/pnpm-lock.yaml Folio.Client/pnpm-workspace.yaml ./
+COPY Folio.Client/packages/ ./packages/
 RUN pnpm install --frozen-lockfile
 
 # Type-check and compile production assets into /src/Folio.Server/wwwroot
@@ -37,8 +38,8 @@ RUN pnpm exec tsc -b && pnpm exec vite build
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine AS runtime
 WORKDIR /app
 
-# Install ICU globalization libs and isolate writable /app/keys directory
-RUN apk add --no-cache icu-libs \
+# Install ICU globalization libs, wget for healthcheck, and isolate writable /app/keys directory
+RUN apk add --no-cache icu-libs wget \
     && mkdir -p /app/keys /app/wwwroot \
     && chown -R $APP_UID:$APP_UID /app/keys \
     && chmod 700 /app/keys
