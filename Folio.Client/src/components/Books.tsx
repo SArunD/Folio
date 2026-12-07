@@ -726,7 +726,7 @@ function ImportBookDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
             disabled={importing || selected.size === 0}
             onClick={handleImportAll}
           >
-            {importing ? 'Importing…' : `Import ${selected.size === 1 ? 'Book' : selected.size} Books`}
+            {importing ? 'Importing…' : selected.size === 1 ? 'Import Book' : `Import ${selected.size} Books`}
           </Button>
         </>
       }

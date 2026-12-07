@@ -119,10 +119,12 @@ export function Dashboard() {
 
   const statusData = useMemo<ChartDatum[]>(
     () =>
-      userBookStatuses.map((status) => ({
-        status: userBookStatusLabels[status],
-        books: counts[status],
-      })),
+      userBookStatuses
+        .map((status) => ({
+          status: userBookStatusLabels[status],
+          books: counts[status],
+        }))
+        .filter((d) => d.books > 0),
     [counts],
   )
 
@@ -153,7 +155,7 @@ export function Dashboard() {
     return [
       { role: 'Admin', users: admins },
       { role: 'User', users: accounts.length - admins },
-    ]
+    ].filter((d) => d.users > 0)
   }, [users.data])
 
   const accountGrowthData = useMemo<ChartDatum[]>(() => {
@@ -174,6 +176,7 @@ export function Dashboard() {
         accounts: created,
       }
     })
+    .filter((d) => d.accounts > 0)
   }, [users.data])
 
   const tokenData = useMemo<ChartDatum[]>(() => {
@@ -189,7 +192,7 @@ export function Dashboard() {
       { state: 'Active', tokens: counts.Active },
       { state: 'Expired', tokens: counts.Expired },
       { state: 'Revoked', tokens: counts.Revoked },
-    ]
+    ].filter((d) => d.tokens > 0)
   }, [tokens.data])
 
   const adminChartsPending = users.isPending || tokens.isPending
