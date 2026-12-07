@@ -1,3 +1,9 @@
+To visit the deployed version of this project, click: [Folio](https://ws-folio-westus.onrender.com)
+
+https://github.com/user-attachments/assets/f67f94b3-7409-450f-84ec-b9a690b7ee1a
+
+---
+
 # Folio — Book Tracker
 
 A modern, personal library manager and reading dashboard designed to replace bloated social book platforms. A single ASP.NET Core API + React SPA, deployed on Render, backed by Postgres on Neon.
