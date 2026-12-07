@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { IconButton, SideMenu, useTheme, type SideMenuItem } from '@sarund/ui'
+import { Avatar, IconButton, SideMenu, useTheme, type SideMenuItem } from '@sarund/ui'
 import { api } from '../lib/api'
 import { setCurrentUser, useUser } from '../lib/auth'
 import { SquareLibraryIcon } from './SquareLibraryIcon'
@@ -71,6 +71,8 @@ export function Header({ menuItems }: HeaderProps) {
             <span className="material-icons">logout</span>
           </IconButton>
         )}
+
+        {currentUser && <Avatar name={currentUser.username} size="sm" />}
       </div>
     </header>
   )

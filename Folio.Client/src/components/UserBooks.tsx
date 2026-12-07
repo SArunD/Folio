@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
@@ -78,7 +78,10 @@ function StatusBadge({
   const meta = statusMeta[status]
 
   return (
-    <Pill tone={meta.tone} className={className}>
+    <Pill
+      tone={meta.tone}
+      className={cn('w-max max-w-none whitespace-nowrap', className)}
+    >
       {userBookStatusLabels[status]}
     </Pill>
   )
@@ -360,7 +363,7 @@ function UserBookDialog({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const currentPage = Number.parseInt(form.currentPage, 10) || 0
@@ -519,6 +522,7 @@ function UserBookDialog({
             <Select
               label="Status"
               value={form.status}
+              required
               disabled={saving}
               onChange={(event) =>
                 setForm((current) => ({
@@ -535,6 +539,7 @@ function UserBookDialog({
               label="Current page"
               type="number"
               min={0}
+              required
               value={form.currentPage}
               disabled={saving}
               onChange={(event) =>
@@ -627,7 +632,7 @@ function AddUserBookDialog({
 
   const available = (books.data ?? []).filter((book) => !existingBookIds.has(book.id))
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!bookId) {
       setError('Choose a book to add.')
@@ -696,16 +701,17 @@ function AddUserBookDialog({
                  label: `${book.title}${book.author ? ` — ${book.author}` : ''}`,
                }))}
              />
-             <Select
-               label="Status"
-               value={status}
-               disabled={saving}
-               onChange={(event) => setStatus(event.target.value as UserBookStatus)}
-               options={userBookStatuses.map((option) => ({
-                 value: option,
-                 label: userBookStatusLabels[option],
-               }))}
-             />
+              <Select
+                label="Status"
+                value={status}
+                required
+                disabled={saving}
+                onChange={(event) => setStatus(event.target.value as UserBookStatus)}
+                options={userBookStatuses.map((option) => ({
+                  value: option,
+                  label: userBookStatusLabels[option],
+                }))}
+              />
            </FormRow>
            {error && <FormError>{error}</FormError>}
          </Form>
@@ -849,11 +855,11 @@ export function UserBooks() {
   const summary = () => {
     if (userBooks.isPending) return 'Loading your books…'
     if (total === 0) return 'No books on your shelf yet.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'book' : 'books'}`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'Book' : 'Books'}`
     const parts = userBookStatuses
       .filter((status) => counts[status] > 0)
-      .map((status) => `${counts[status]} ${userBookStatusLabels[status].toLowerCase()}`)
-    return `${total} ${total === 1 ? 'book' : 'books'} · ${parts.join(' · ')}`
+      .map((status) => `${counts[status]} ${userBookStatusLabels[status]}`)
+    return `${total} ${total === 1 ? 'Book' : 'Books'} · ${parts.join(' · ')}`
   }
 
   return (

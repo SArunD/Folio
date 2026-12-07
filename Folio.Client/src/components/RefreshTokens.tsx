@@ -3,14 +3,19 @@ import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
   ApiErrorCard,
+  Avatar,
   Button,
   Card,
   DataGrid,
   HighlightText,
+  IconButton,
   Input,
   Loading,
   Modal,
   Pill,
+  PillContainer,
+  ToggleBar,
+  ToggleBarItem,
   type DataGridAction,
   type DataGridColumnSpec,
 } from '@sarund/ui'
@@ -34,6 +39,29 @@ function formatDateTime(value: string) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date)
+}
+
+type ViewMode = 'pills' | 'table'
+
+function useViewMode() {
+  const [view, setView] = useState<ViewMode>(() => {
+    try {
+      return localStorage.getItem('folio-refresh-tokens-view') === 'table' ? 'table' : 'pills'
+    } catch {
+      return 'pills'
+    }
+  })
+
+  function changeView(next: ViewMode) {
+    setView(next)
+    try {
+      localStorage.setItem('folio-refresh-tokens-view', next)
+    } catch {
+      // The view switch still works when storage is unavailable.
+    }
+  }
+
+  return { view, changeView }
 }
 
 function StatusCard({
@@ -76,6 +104,7 @@ export function RefreshTokens() {
   const [pageSize, setPageSize] = useStoredState('folio-refresh-tokens-page-size', 10, {
     storage: 'session',
   })
+  const { view, changeView } = useViewMode()
   const tokens = useQuery(
     api.get<RefreshTokenRecord[]>(['refresh-tokens'], '/admin/refresh-tokens'),
   )
@@ -194,18 +223,39 @@ export function RefreshTokens() {
   const summary = () => {
     if (tokens.isPending) return 'Loading refresh tokens…'
     if (total === 0) return 'No refresh tokens found.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'token' : 'tokens'}`
-    return `${total} ${total === 1 ? 'token' : 'tokens'} · ${counts.Active} active · ${counts.Expired} expired · ${counts.Revoked} revoked`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'Token' : 'Tokens'}`
+    return `${total} ${total === 1 ? 'Token' : 'Tokens'} · ${counts.Active} Active · ${counts.Expired} Expired · ${counts.Revoked} Revoked`
   }
 
   return (
     <main className="w-full">
       <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-        <header className="mb-6">
-          <h1 className="m-0 [font-family:var(--ui-font-signature)] text-3xl font-normal">
-            Refresh Tokens
-          </h1>
-          <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="m-0 [font-family:var(--ui-font-signature)] text-3xl font-normal">
+              Refresh Tokens
+            </h1>
+            <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
+          </div>
+          <ToggleBar label="Refresh token view" className="self-start sm:self-auto">
+            {(
+              [
+                ['pills', 'Pill View', 'featured_play_list'],
+                ['table', 'Table View', 'table_rows'],
+              ] as const
+            ).map(([mode, label, icon]) => (
+              <ToggleBarItem
+                key={mode}
+                size="sm"
+                aria-label={label}
+                tooltip={label}
+                active={view === mode}
+                onClick={() => changeView(mode)}
+              >
+                <span className="material-icons">{icon}</span>
+              </ToggleBarItem>
+            ))}
+          </ToggleBar>
         </header>
 
         <section
@@ -301,6 +351,62 @@ export function RefreshTokens() {
                   }
                 : undefined
             }
+          />
+        ) : view === 'pills' ? (
+          <PillContainer
+            items={items}
+            getKey={(token) => token.id}
+            renderAvatar={(token) => <Avatar name={token.username} size="md" />}
+            renderContent={(token) => (
+              <>
+                <div className="truncate text-sm font-medium">{token.username}</div>
+                <div className="truncate text-xs text-(--ui-text-dim)">{token.email}</div>
+                <dl className="mt-0.5 flex min-w-0 flex-col gap-y-0.5 text-[10px] text-(--ui-text-dim)">
+                  <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                    <dt className="shrink-0">Created -</dt>
+                    <dd className="m-0 min-w-0 truncate">
+                      <time dateTime={token.createdAt} title={formatDateTime(token.createdAt)}>
+                        {formatDateTime(token.createdAt)}
+                      </time>
+                    </dd>
+                  </div>
+                  <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                    <dt className="shrink-0">Expires -</dt>
+                    <dd className="m-0 min-w-0 truncate">
+                      <time dateTime={token.expiresOn} title={formatDateTime(token.expiresOn)}>
+                        {formatDateTime(token.expiresOn)}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            )}
+            renderActions={(token) => {
+              const state = refreshTokenState(token)
+
+              return state === 'Active' ? (
+                <IconButton
+                  size="sm"
+                  aria-label={`Revoke ${token.username}'s token`}
+                  className="hover:text-red-500"
+                  onClick={() => {
+                    setError(null)
+                    setRevoking(token)
+                  }}
+                >
+                  <span className="material-icons">block</span>
+                </IconButton>
+              ) : null
+            }}
+            renderTrailing={(token) => {
+              const state = refreshTokenState(token)
+
+              return (
+                <Pill size="sm" tone={stateTone[state]}>
+                  {state}
+                </Pill>
+              )
+            }}
           />
         ) : (
           <DataGrid

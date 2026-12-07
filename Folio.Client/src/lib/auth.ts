@@ -8,6 +8,7 @@ export interface CurrentUser {
   email: string
   role: 'User' | 'Admin'
   createdAt: string
+  updatedAt: string
 }
 
 let currentUser: CurrentUser | null = null

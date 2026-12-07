@@ -1,8 +1,9 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useStoredState } from '@sarund/api'
 import {
   ApiErrorCard,
+  Avatar,
   Button,
   Card,
   DataGrid,
@@ -10,11 +11,15 @@ import {
   FormError,
   FormRow,
   HighlightText,
+  IconButton,
   Input,
   Loading,
   Modal,
   Pill,
+  PillContainer,
   Select,
+  ToggleBar,
+  ToggleBarItem,
   type DataGridAction,
   type DataGridColumnSpec,
 } from '@sarund/ui'
@@ -31,15 +36,6 @@ function formatDate(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
-}
-
-function initials(username: string) {
-  return username
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('') || '?'
 }
 
 function StatusCard({
@@ -73,7 +69,7 @@ function StatusCard({
   )
 }
 
-type DialogMode = 'edit' | 'delete'
+type DialogMode = 'view' | 'edit' | 'delete'
 
 function UserDialog({
   account,
@@ -88,7 +84,7 @@ function UserDialog({
   onClose: () => void
   onSaved: () => void
 }) {
-  const mode = initialMode
+  const [mode, setMode] = useState<DialogMode>(initialMode)
   const [username, setUsername] = useState(account.username)
   const [email, setEmail] = useState(account.email)
   const [password, setPassword] = useState('')
@@ -109,7 +105,7 @@ function UserDialog({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!username.trim() || !email.trim()) {
@@ -117,8 +113,8 @@ function UserDialog({
       return
     }
 
-    if (password && password.length < 8) {
-      setError('Password must be at least 8 characters.')
+    if (password && password.length < 12) {
+      setError('Password must be at least 12 characters.')
       return
     }
 
@@ -136,7 +132,34 @@ function UserDialog({
   }
 
   const footer =
-    mode === 'edit' ? (
+    mode === 'view' ? (
+      <>
+        <Button key="close" variant="secondary" icon="close" onClick={onClose}>
+          Close
+        </Button>
+        {!isSelf && (
+          <>
+            <Button
+              key="edit"
+              variant="primary"
+              icon="edit"
+              onClick={() => setMode('edit')}
+            >
+              Edit
+            </Button>
+            <Button
+              key="delete"
+              variant="danger"
+              icon="delete_outline"
+              onClick={() => setMode('delete')}
+            >
+              Delete
+            </Button>
+          </>
+        )}
+      </>
+    )
+    : mode === 'edit' ? (
       <>
         <Button key="cancel" variant="secondary" icon="close" onClick={onClose} disabled={saving}>
           Cancel
@@ -153,7 +176,7 @@ function UserDialog({
         <Button
           key="delete"
           variant="danger"
-          icon="delete"
+          icon="delete_outline"
           disabled={saving}
           onClick={() => void submit(() => api.method.delete<void>(`/users/${account.id}`))}
         >
@@ -166,11 +189,59 @@ function UserDialog({
     <Modal
       open
       size="md-wide"
-      title={mode === 'edit' ? `Edit "${account.username}"` : `Delete "${account.username}"`}
+      title={mode === 'view' ? account.username : mode === 'edit' ? `Edit "${account.username}"` : `Delete "${account.username}"`}
       onClose={onClose}
       footer={footer}
     >
-      {mode === 'edit' ? (
+      {mode === 'view' && (
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex items-center gap-4">
+            <Avatar name={account.username} size="lg" className="size-16 text-lg" />
+            <div className="min-w-0">
+              <h3 className="m-0 flex items-center gap-2 text-lg/snug font-medium">
+                <span className="truncate">{account.username}</span>
+                {isSelf && (
+                  <span className="flex-none text-[10px] tracking-widest text-(--ui-text-dim) uppercase">
+                    You
+                  </span>
+                )}
+              </h3>
+              <p className="m-0 mt-1 truncate text-sm text-(--ui-text-dim)">{account.email}</p>
+            </div>
+          </div>
+
+          <dl className="m-0 grid grid-cols-2 gap-3">
+            <div>
+              <dt className="text-[11px] tracking-widest text-(--ui-text-dim) uppercase">Role</dt>
+              <dd className="m-0 mt-0.5 text-sm">
+                <Pill tone={account.role === 'Admin' ? 'accent' : 'info'}>{account.role}</Pill>
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[11px] tracking-widest text-(--ui-text-dim) uppercase">User ID</dt>
+              <dd className="m-0 mt-0.5 font-mono text-xs break-all">{account.id}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] tracking-widest text-(--ui-text-dim) uppercase">Created</dt>
+              <dd className="m-0 mt-0.5 text-sm">
+                <time dateTime={account.createdAt} title={formatDate(account.createdAt)}>
+                  {formatDate(account.createdAt)}
+                </time>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] tracking-widest text-(--ui-text-dim) uppercase">Updated</dt>
+              <dd className="m-0 mt-0.5 text-sm">
+                <time dateTime={account.updatedAt} title={formatDate(account.updatedAt)}>
+                  {formatDate(account.updatedAt)}
+                </time>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      {mode === 'edit' && (
         <Form id="user-edit-form" onSubmit={save}>
           <FormRow>
             <Input
@@ -210,7 +281,9 @@ function UserDialog({
           </FormRow>
           {error && <FormError>{error}</FormError>}
         </Form>
-      ) : (
+      )}
+
+      {mode === 'delete' && (
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm">
             Delete <strong>{account.username}</strong>?
@@ -233,11 +306,11 @@ function AddUserDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!username.trim() || !email.trim() || password.length < 8) {
-      setError('Username, email, and a password of at least 8 characters are required.')
+    if (!username.trim() || !email.trim() || password.length < 12) {
+      setError('Username, email, and a password of at least 12 characters are required.')
       return
     }
 
@@ -332,8 +405,24 @@ export function Users() {
   const [pageSize, setPageSize] = useStoredState('folio-users-page-size', 10, {
     storage: 'session',
   })
+  const [view, setView] = useState<'pills' | 'table'>(() => {
+    try {
+      return localStorage.getItem('folio-users-view') === 'table' ? 'table' : 'pills'
+    } catch {
+      return 'pills'
+    }
+  })
   const currentUser = useUser()
   const users = useQuery(api.get<UserAccount[]>(['users'], '/users'))
+
+  function changeView(next: 'pills' | 'table') {
+    setView(next)
+    try {
+      localStorage.setItem('folio-users-view', next)
+    } catch {
+      // The view switch still works when storage is unavailable.
+    }
+  }
 
   const items = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -380,9 +469,7 @@ export function Users() {
         searchable: true,
         cell: (account) => (
           <div className="flex items-center gap-3">
-            <span className="flex size-8 flex-none items-center justify-center rounded-full border border-(--ui-border) bg-(--ui-accent)/12 text-[11px] font-medium text-(--ui-accent)">
-              {initials(account.username)}
-            </span>
+            <Avatar name={account.username} size="sm" />
             <div className="min-w-0">
               <div className="truncate font-medium">
                 <HighlightText text={account.username} terms={[search]} />
@@ -408,7 +495,7 @@ export function Users() {
         searchable: true,
         width: '8rem',
         cell: (account) => (
-          <Pill tone={account.role === 'Admin' ? 'accent' : 'neutral'}>
+          <Pill tone={account.role === 'Admin' ? 'accent' : 'info'}>
             {account.role}
           </Pill>
         ),
@@ -428,8 +515,8 @@ export function Users() {
   const summary = () => {
     if (users.isPending) return 'Loading users…'
     if (total === 0) return 'No users found.'
-    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'user' : 'users'}`
-    return `${total} ${total === 1 ? 'user' : 'users'} · ${adminCount} ${adminCount === 1 ? 'admin' : 'admins'}`
+    if (hasFilters) return `${items.length} of ${total} ${total === 1 ? 'User' : 'Users'}`
+    return `${total} ${total === 1 ? 'User' : 'Users'} · ${adminCount} ${adminCount === 1 ? 'Admin' : 'Admins'}`
   }
 
   return (
@@ -443,9 +530,30 @@ export function Users() {
             <p className="m-0 mt-1 text-sm text-(--ui-text-dim)">{summary()}</p>
           </div>
 
-          <Button icon="person_add" size="sm" onClick={() => setAdding(true)}>
-            Add User
-          </Button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button icon="person_add" size="sm" onClick={() => setAdding(true)}>
+              Add User
+            </Button>
+            <ToggleBar label="User view">
+              {(
+                [
+                  ['pills', 'Pill View', 'featured_play_list'],
+                  ['table', 'Table View', 'table_rows'],
+                ] as const
+              ).map(([mode, label, icon]) => (
+                <ToggleBarItem
+                  key={mode}
+                  size="sm"
+                  aria-label={label}
+                  tooltip={label}
+                  active={view === mode}
+                  onClick={() => changeView(mode)}
+                >
+                  <span className="material-icons">{icon}</span>
+                </ToggleBarItem>
+              ))}
+            </ToggleBar>
+          </div>
         </header>
 
         <section
@@ -538,6 +646,83 @@ export function Users() {
                 : () => setAdding(true)
             }
           />
+        ) : view === 'pills' ? (
+          <PillContainer
+            items={items}
+            getKey={(account) => account.id}
+            renderAvatar={(account) => (
+              <Avatar name={account.username} size="md" />
+            )}
+            renderContent={(account) => (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={`View ${account.username}`}
+                className="cursor-pointer rounded-(--ui-radius) outline-none focus-visible:ring-2 focus-visible:ring-(--ui-accent)"
+                onClick={() => setDialog({ account, mode: 'view' })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setDialog({ account, mode: 'view' })
+                  }
+                }}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-medium">
+                    <HighlightText text={account.username} terms={[search]} />
+                  </span>
+                  {account.id === currentUser?.id && (
+                    <span className="flex-none text-[10px] tracking-widest text-(--ui-text-dim) uppercase">
+                      You
+                    </span>
+                  )}
+                </div>
+                <div className="truncate text-xs text-(--ui-text-dim)">
+                  <HighlightText text={account.email} terms={[search]} />
+                </div>
+                <dl className="mt-0.5 flex min-w-0 text-[10px] text-(--ui-text-dim)">
+                  <div className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
+                    <dt className="shrink-0">Created -</dt>
+                    <dd className="m-0 min-w-0 truncate">
+                      <time
+                        dateTime={account.createdAt}
+                        title={formatDate(account.createdAt)}
+                      >
+                        {formatDate(account.createdAt)}
+                      </time>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+            renderActions={(account) => (
+              <>
+                <IconButton
+                  size="sm"
+                  aria-label={`Edit ${account.username}`}
+                  className="hover:text-(--ui-accent)"
+                  onClick={() => setDialog({ account, mode: 'edit' })}
+                >
+                  <span className="material-icons">edit</span>
+                </IconButton>
+                {account.id !== currentUser?.id && (
+                  <IconButton
+                    size="sm"
+                    aria-label={`Delete ${account.username}`}
+                    className="hover:text-red-500"
+                    onClick={() => setDialog({ account, mode: 'delete' })}
+                  >
+                    <span className="material-icons">delete_outline</span>
+                  </IconButton>
+                )}
+              </>
+            )}
+            renderTrailing={(account) => (
+              <Pill size="sm" tone={account.role === 'Admin' ? 'accent' : 'info'}>
+                {account.role}
+              </Pill>
+            )}
+          />
         ) : (
           <DataGrid
             caption="Folio users"
@@ -545,7 +730,7 @@ export function Users() {
             rows={items}
             getRowKey={(account) => account.id}
             rowLabel={(account) => `Edit ${account.username}`}
-            onRowActivate={(account) => setDialog({ account, mode: 'edit' })}
+            onRowActivate={(account) => setDialog({ account, mode: 'view' })}
             actions={actions}
             actionKeys="ed"
             reorderable

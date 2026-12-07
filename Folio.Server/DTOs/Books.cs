@@ -39,7 +39,8 @@ public sealed record GoogleBookResult(
     string[]? Authors,
     string[]? Categories,
     string? Thumbnail,
-    string? PublishedDate);
+    string? PublishedDate,
+    bool IsImported);
 
 // Minimal shapes for the Google Books volumes endpoint.
 internal sealed record GoogleVolume(

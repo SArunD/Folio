@@ -1,0 +1,48 @@
+# Version Control
+**/.git
+**/.gitignore
+**/.gitattributes
+**/.github
+**/.gitlab
+
+# Secrets & Environment Variables
+**/.env
+**/.env.*
+**/*Development.json
+**/*.pem
+**/*.key
+**/*.crt
+**/secrets/
+
+# OS & Editor Files
+**/.DS_Store
+**/Thumbs.db
+**/.vscode
+**/.idea
+**/*.swp
+**/*.swo
+
+# Logs & Temporary Files
+**/*.log
+**/logs/
+**/tmp/
+**/temp/
+**/.cache/
+
+# Documentation & Tests (keep README, exclude test folders)
+**/docs/
+**/tests/
+**/__tests__/
+**/coverage/
+
+# Node / JavaScript / TypeScript (Client)
+**/node_modules/
+**/dist/
+**/build/
+**/.next/
+**/.vite/
+
+# .NET / C# (Server)
+**/bin/
+**/obj/
+**/.vs/

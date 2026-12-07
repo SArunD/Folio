@@ -57,7 +57,7 @@ function RootLayout() {
   ]
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0f1115] [font-family:var(--ui-font)] text-[#e5e7eb] in-data-[theme=light]:bg-[#f8fafc] in-data-[theme=light]:text-[#0f172a]">
+    <div className="flex min-h-dvh w-full flex-col bg-[#0f1115] [font-family:var(--ui-font)] text-[#e5e7eb] in-data-[theme=light]:bg-[#f8fafc] in-data-[theme=light]:text-[#0f172a] sm:h-dvh sm:overflow-hidden">
       <Header menuItems={menuItems} />
       <div className="ui-scroll flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <Outlet />

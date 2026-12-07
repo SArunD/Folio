@@ -7,7 +7,7 @@ public sealed class UserService(AppDbContext context) : IUserService
     private readonly AppDbContext _context = context;
     
     private static UserResponse Map(User user) =>
-        new(user.Id, user.Username, user.Email, user.Role, user.CreatedAt);
+        new(user.Id, user.Username, user.Email, user.Role, user.CreatedAt, user.UpdatedAt);
 
     public async Task<UserResponse?> GetAsync(Guid id)
     {
@@ -16,14 +16,17 @@ public sealed class UserService(AppDbContext context) : IUserService
     }
 
     public async Task<IReadOnlyList<UserResponse>> GetAllAsync()
-    {
-        var users = await _context.Users
+        => await _context.Users
             .AsNoTracking()
             .OrderBy(u => u.Username)
+            .Select(user => new UserResponse(
+                user.Id,
+                user.Username,
+                user.Email,
+                user.Role,
+                user.CreatedAt,
+                user.UpdatedAt))
             .ToListAsync();
-
-        return users.Select(Map).ToList();
-    }
 
     public async Task<UserResponse?> CreateAsync(CreateUserRequest request)
     {

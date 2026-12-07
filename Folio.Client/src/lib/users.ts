@@ -6,4 +6,5 @@ export interface UserAccount {
   email: string
   role: UserRole
   createdAt: string
+  updatedAt: string
 }

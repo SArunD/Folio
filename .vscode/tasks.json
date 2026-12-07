@@ -1,0 +1,71 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Client",
+      "detail": "Vite DEV server with HMR on http://localhost:5000/",
+      "type": "shell",
+      "command": "pwsh",
+      "args": ["-NoExit", "-Command", "pnpm run dev"],
+      "options": {
+        "cwd": "${workspaceFolder}/Folio.Client"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "."
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "[Rr]eady in",
+          "endsPattern": "[Ll]ocal:"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "dev",
+        "clear": true
+      }
+    },
+    {
+      "label": "Server",
+      "detail": "ASP.NET DEV server with hot reload on http://localhost:5001/",
+      "type": "shell",
+      "command": "pwsh",
+      "args": ["-NoExit", "-Command", "dotnet watch run --launch-profile http"],
+      "options": {
+        "cwd": "${workspaceFolder}/Folio.Server"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "dotnet-watch",
+        "pattern": {
+          "regexp": "."
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "[Hh]ot reload enabled|[Ww]atching",
+          "endsPattern": "[Nn]ow listening"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "dev",
+        "clear": true
+      }
+    },
+    {
+      "label": "dev:all",
+      "detail": "Start both DEV servers as split terminals",
+      "dependsOrder": "parallel",
+      "dependsOn": ["Client", "Server"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always"
+      }
+    }
+  ]
+}

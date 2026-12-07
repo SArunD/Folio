@@ -47,6 +47,7 @@ public sealed class UserBooksController(IUserBookService userBookService) : Cont
     }
 
     [HttpPost("import")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<UserBookResponse>> Import([FromBody] ImportUserBookRequest request)
     {
         try

@@ -53,9 +53,9 @@ public sealed class AuthController(ITokenService tokenService, IUserService user
                 rememberMe);
             return Ok(response with { AccessToken = null, RefreshToken = null });
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return BadRequest(new { message = ex.Message });
+            return BadRequest(new { message = "Refresh token is invalid, expired, or revoked." });
         }
     }
 
